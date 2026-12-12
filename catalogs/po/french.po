@@ -13,11 +13,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: iGame.catalog 2.5 (26.05.2025)\n"
 "Report-Msgid-Bugs-To: http://URL/\n"
-"POT-Creation-Date: 2026-12-11 20:27+0000\n"
+"POT-Creation-Date: 2025-05-29 18:03+0000\n"
 "PO-Revision-Date: 2025-06-09 08:05+0000\n"
 "Last-Translator: amiguy <amiguy@gmx.fr>\n"
-"Language-Team: French <https://translate.igame.rocks/projects/igame/igame-"
-"app/fr/>\n"
+"Language-Team: French <https://translate.igame.rocks/projects/igame/"
+"igame-app/fr/>\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -42,8 +42,8 @@ msgid "Actions"
 msgstr "Actions"
 
 msgctxt "MSG_MNlabelScan (//)"
-msgid "Scan Collection"
-msgstr ""
+msgid "Scan Repositories"
+msgstr "Scanner les répertoires"
 
 msgctxt "MSG_MNlabelScanChar (//)"
 msgid "R_"
@@ -98,7 +98,7 @@ msgid "Q_"
 msgstr "Q_"
 
 msgctxt "MSG_MNlabel2Game (//)"
-msgid "Game"
+msgid "Selection"
 msgstr "Jeu"
 
 msgctxt "MSG_MNMainMenuDuplicate (//)"
@@ -218,20 +218,8 @@ msgid "About iGame"
 msgstr "A propos d'iGame"
 
 msgctxt "MSG_TX_About (//)"
-msgid ""
-"Emmanuel Vasilakis (mrzammler@mm.st)\n"
-"& Contributors\n"
-"\n"
-msgstr ""
-"Emmanuel Vasilakis (mrzammler@mm.st)\n"
-"\n"
-"Contributeurs:\n"
-"Dimitris Panokostas (midwan@gmail.com)\n"
-"George Sokianos (walkero@gmail.com)\n"
-"Chris Charabaruk (chris+igame@charabaruk.com)\n"
-"Javier R. Santurde (tolkien)\n"
-"Amiguy (a french amigan)\n"
-"\n"
+msgid "Emmanuel Vasilakis (mrzammler@mm.st)\n& Contributors\n\n"
+msgstr "Emmanuel Vasilakis (mrzammler@mm.st)\n\nContributeurs:\nDimitris Panokostas (midwan@gmail.com)\nGeorge Sokianos (walkero@gmail.com)\nChris Charabaruk (chris+igame@charabaruk.com)\nJavier R. Santurde (tolkien)\nAmiguy (a french amigan)\n\n"
 
 msgctxt "MSG_BT_AboutOK (//)"
 msgid "OK"
@@ -298,7 +286,7 @@ msgid "No Smart Spaces"
 msgstr "Pas d'espace auto"
 
 msgctxt "MSG_GR_MiscTitle (//)"
-msgid "Misc"
+msgid "Miscellaneous"
 msgstr "Divers"
 
 msgctxt "MSG_LA_SaveStatsOnExit (//)"
@@ -333,11 +321,8 @@ msgctxt "MSG_GameExecutable (//)"
 msgid "Select executable..."
 msgstr "Choisir l'exécutable du jeu..."
 
-#, fuzzy
-#| msgctxt "MSG_TotalNumberOfGames (//)"
-#| msgid "Total %d games."
 msgctxt "MSG_TotalNumberOfGames (//)"
-msgid "Total %d items."
+msgid "Total %d games."
 msgstr "%d jeux au total."
 
 msgctxt "MSG_UnknownGenre (//)"
@@ -369,12 +354,8 @@ msgid "Running %s..."
 msgstr "%s en cours..."
 
 msgctxt "MSG_ErrorExecutingWhdload (//)"
-msgid ""
-"Error while executing the selected entry.\n"
-"Please make sure WHDLoad is in your path."
-msgstr ""
-"Erreur durant l'exécution de WHDLoad ou du jeu.\n"
-"Veuillez vérifier que WHDLoad figure bien dans le chemin."
+msgid "Error while executing the selected entry.\nPlease make sure WHDLoad is in your path."
+msgstr "Erreur durant l'exécution de WHDLoad ou du jeu.\nVeuillez vérifier que WHDLoad figure bien dans le chemin."
 
 msgctxt "MSG_ScanningPleaseWait (//)"
 msgid "Scanning [%s]. Please wait..."
@@ -421,7 +402,7 @@ msgid "Display favourites on start"
 msgstr "Afficher les favoris au départ"
 
 msgctxt "MSG_MNMainOpenCurrentDir (//)"
-msgid "Open game folder"
+msgid "Open drawer"
 msgstr "Ouvrir le répertoire du jeu"
 
 msgctxt "MSG_MNMainOpenCurrentDirChar (//)"
@@ -511,92 +492,3 @@ msgstr "Liens"
 msgctxt "MSG_ItemExecutableOrSlave (//)"
 msgid "Select the slave or the executable file"
 msgstr "Choisir un fichier Slave ou exécutable"
-
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Actions (//)"
-#| msgid "Actions"
-msgctxt "MSG_MNlabelCollections (//)"
-msgid "Collections"
-msgstr "Actions"
-
-msgctxt "MSG_MNCollectionsSetup (//)"
-msgid "Setup..."
-msgstr ""
-
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Actions (//)"
-#| msgid "Actions"
-msgctxt "MSG_WI_Collections (//)"
-msgid "Collections"
-msgstr "Actions"
-
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Actions (//)"
-#| msgid "Actions"
-msgctxt "MSG_LA_Collections (//)"
-msgid "Collections:"
-msgstr "Actions"
-
-msgctxt "MSG_BT_CollectionsAdd (//)"
-msgid "+"
-msgstr ""
-
-msgctxt "MSG_BT_CollectionsRemove (//)"
-msgid "-"
-msgstr ""
-
-msgctxt "MSG_LA_CollectionName (//)"
-msgid "Name:"
-msgstr ""
-
-msgctxt "MSG_CH_CollectionDefault (//)"
-msgid "Mark as default"
-msgstr ""
-
-#, fuzzy
-#| msgctxt "MSG_LA_AddGamePath (//)"
-#| msgid "Path:"
-msgctxt "MSG_LA_CollectionPaths (//)"
-msgid "Paths"
-msgstr "Chemin :"
-
-#, fuzzy
-#| msgctxt "MSG_BT_PropertiesOK (//)"
-#| msgid "Save"
-msgctxt "MSG_BT_CollectionsSAVE (//)"
-msgid "Save"
-msgstr "Sauvegarder"
-
-#, fuzzy
-#| msgctxt "MSG_BT_PropertiesCancel (//)"
-#| msgid "Cancel"
-msgctxt "MSG_BT_CollectionsCancel (//)"
-msgid "Cancel"
-msgstr "Annuler"
-
-msgctxt "MSG_DefaultCollectionName (//)"
-msgid "New Collection"
-msgstr ""
-
-msgctxt "MSG_BT_CollectionPathAdd (//)"
-msgid "Add"
-msgstr ""
-
-msgctxt "MSG_BT_CollectionPathRemove (//)"
-msgid "Remove"
-msgstr ""
-
-msgctxt "MSG_ERR_CollectionPathExists (//)"
-msgid "This path already exists in the collection."
-msgstr ""
-
-#, fuzzy
-#| msgctxt "MSG_TitleAlreadyExists (//)"
-#| msgid "The title you selected, already exists."
-msgctxt "MSG_ERR_CollectionCsvExists (//)"
-msgid "A csv file named %s already exists."
-msgstr "Le titre choisi existe déjà."
-
-#~ msgctxt "MSG_MNlabelScan (//)"
-#~ msgid "Scan Repositories"
-#~ msgstr "Scanner les répertoires"
