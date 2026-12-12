@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: igame.catalog 2.5 (26.05.2025)\n"
 "Report-Msgid-Bugs-To: http://URL/\n"
-"POT-Creation-Date: 2025-05-29 18:03+0000\n"
+"POT-Creation-Date: 2026-12-12 14:42+0000\n"
 "PO-Revision-Date: 2025-05-31 11:05+0000\n"
 "Last-Translator: George Sokianos <walkero@gmail.com>\n"
 "Language-Team: Greek <https://translate.igame.rocks/projects/igame/igame-app/"
@@ -41,9 +41,12 @@ msgctxt "MSG_MNlabel2Actions (//)"
 msgid "Actions"
 msgstr "Λειτουργίες"
 
+#, fuzzy
+#| msgctxt "MSG_MNlabel2Game (//)"
+#| msgid "Selection"
 msgctxt "MSG_MNlabelScan (//)"
-msgid "Scan Repositories"
-msgstr "Ανάγνωση πηγών"
+msgid "Scan Collection"
+msgstr "Παιχνίδι"
 
 msgctxt "MSG_MNlabelScanChar (//)"
 msgid "R_"
@@ -218,7 +221,10 @@ msgid "About iGame"
 msgstr "Σχετικά με το iGame"
 
 msgctxt "MSG_TX_About (//)"
-msgid "Emmanuel Vasilakis (mrzammler@mm.st)\n& Contributors\n\n"
+msgid ""
+"Emmanuel Vasilakis (mrzammler@mm.st)\n"
+"& Contributors\n"
+"\n"
 msgstr ""
 "Εμμανουήλ Βασιλάκης (mrzammler@mm.st)\n"
 "και Συνεισφέροντες\n"
@@ -324,8 +330,11 @@ msgctxt "MSG_GameExecutable (//)"
 msgid "Select executable..."
 msgstr "Επιλογή εκτελέσιμου..."
 
+#, fuzzy
+#| msgctxt "MSG_TotalNumberOfGames (//)"
+#| msgid "Total %d games."
 msgctxt "MSG_TotalNumberOfGames (//)"
-msgid "Total %d games."
+msgid "Total %d items."
 msgstr "Συνολικά %d εισαγωγές."
 
 msgctxt "MSG_UnknownGenre (//)"
@@ -357,8 +366,12 @@ msgid "Running %s..."
 msgstr "Εκτέλεση %s..."
 
 msgctxt "MSG_ErrorExecutingWhdload (//)"
-msgid "Error while executing the selected entry.\nPlease make sure WHDLoad is in your path."
-msgstr "Σφάλμα κατά την εκτέλεση.\nΠαρακαλούμε, βεβαιωθείτε ότι το WHDLoad είναι διαθέσιμο."
+msgid ""
+"Error while executing the selected entry.\n"
+"Please make sure WHDLoad is in your path."
+msgstr ""
+"Σφάλμα κατά την εκτέλεση.\n"
+"Παρακαλούμε, βεβαιωθείτε ότι το WHDLoad είναι διαθέσιμο."
 
 msgctxt "MSG_ScanningPleaseWait (//)"
 msgid "Scanning [%s]. Please wait..."
@@ -495,3 +508,103 @@ msgstr "Σύνδεσμοι"
 msgctxt "MSG_ItemExecutableOrSlave (//)"
 msgid "Select the slave or the executable file"
 msgstr "Επιλέξτε το slave ή το εκτελέσιμο αρχείο"
+
+#, fuzzy
+#| msgctxt "MSG_MNlabel2Game (//)"
+#| msgid "Selection"
+msgctxt "MSG_MNlabelCollections (//)"
+msgid "Collections"
+msgstr "Παιχνίδι"
+
+msgctxt "MSG_MNCollectionsSetup (//)"
+msgid "Setup..."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "MSG_MNlabel2Game (//)"
+#| msgid "Selection"
+msgctxt "MSG_WI_Collections (//)"
+msgid "Collections"
+msgstr "Παιχνίδι"
+
+#, fuzzy
+#| msgctxt "MSG_MNlabel2Game (//)"
+#| msgid "Selection"
+msgctxt "MSG_LA_Collections (//)"
+msgid "Collections:"
+msgstr "Παιχνίδι"
+
+msgctxt "MSG_BT_CollectionsAdd (//)"
+msgid "+"
+msgstr ""
+
+msgctxt "MSG_BT_CollectionsRemove (//)"
+msgid "-"
+msgstr ""
+
+msgctxt "MSG_LA_CollectionName (//)"
+msgid "Name:"
+msgstr ""
+
+msgctxt "MSG_CH_CollectionDefault (//)"
+msgid "Mark as default"
+msgstr ""
+
+#, fuzzy
+#| msgctxt "MSG_LA_AddGamePath (//)"
+#| msgid "Path:"
+msgctxt "MSG_LA_CollectionPaths (//)"
+msgid "Paths"
+msgstr "Κατάλογος:"
+
+#, fuzzy
+#| msgctxt "MSG_BT_PropertiesOK (//)"
+#| msgid "Save"
+msgctxt "MSG_BT_CollectionsSAVE (//)"
+msgid "Save"
+msgstr "Αποθήκευση"
+
+#, fuzzy
+#| msgctxt "MSG_BT_PropertiesCancel (//)"
+#| msgid "Cancel"
+msgctxt "MSG_BT_CollectionsCancel (//)"
+msgid "Cancel"
+msgstr "Ακύρωση"
+
+#, fuzzy
+#| msgctxt "MSG_MNlabel2Game (//)"
+#| msgid "Selection"
+msgctxt "MSG_DefaultCollectionName (//)"
+msgid "New Collection"
+msgstr "Παιχνίδι"
+
+msgctxt "MSG_BT_CollectionPathAdd (//)"
+msgid "Add"
+msgstr ""
+
+msgctxt "MSG_BT_CollectionPathRemove (//)"
+msgid "Remove"
+msgstr ""
+
+msgctxt "MSG_ERR_CollectionPathExists (//)"
+msgid "This path already exists in the collection."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "MSG_TitleAlreadyExists (//)"
+#| msgid "The title you selected, already exists."
+msgctxt "MSG_ERR_CollectionCsvExists (//)"
+msgid "A csv file named %s already exists."
+msgstr "Ο τίτλος που επιλέξατε υπάρχει ήδη."
+
+msgctxt "MSG_GR_ListsTitle (//)"
+msgid "Lists"
+msgstr ""
+
+msgctxt "MSG_LA_VisibleColumns (//)"
+msgid "Visible columns in main list"
+msgstr ""
+
+#~ msgctxt "MSG_MNlabelScan (//)"
+#~ msgid "Scan Repositories"
+#~ msgstr "Ανάγνωση πηγών"
