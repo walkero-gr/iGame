@@ -1,8 +1,16 @@
 ##########################################################################
-# Makefile for iGame on Linux using GCC.
+# Makefile for iGame with GCC (m68k-amigaos-gcc).
 #-------------------------------------------------------------------------
-# To compile an iGame flat executable  using this makefile, run:
-#  make
+# To compile an iGame flat executable using this makefile, run:
+#  make CPU=030
+#  CPU options are 000,030,040,060,080 (080: Apollo 68080, -m68080)
+# The result is iGame.$(CPU).
+#
+# Header paths (as Makefile.docker): NDK_INC (NDK 3.x) and MUI_INC (MUI
+# headers with the NList, TextEditor and SDI headers); empty means the
+# compiler's own include path.
+# FLEXCAT: FlexCat 2.18 or newer (POFILE), for src/iGame_strings.h and
+# the catalogs.
 #-------------------------------------------------------------------------
 ##########################################################################
 
@@ -15,50 +23,68 @@ all: iGame
 # Set up version and date properties
 ##########################################################################
 
-DATE = $(shell date --iso=date)
+DATEISO = $(shell date +%Y-%m-%d)
+VERS_FLAGS = -DRELEASE_DATE=$(DATEISO)
 
 ##########################################################################
 # Compiler settings
 ##########################################################################
 CC			= m68k-amigaos-gcc
 LINK		= m68k-amigaos-gcc
-CC_PPC		= ppc-amigaos-gcc
-LINK_PPC	= ppc-amigaos-gcc
+FLEXCAT		?= flexcat
 
-INCLUDES	= -I$(NDK_INC) -I$(MUI38_INC)
-INCLUDES_OS4= -I$(SDK_INC) -I$(MUI50_INC)
-INCLUDES_MOS= -I$(NDK_INC) -I$(MUI50_INC)
+CPU ?= 000
 
-CFLAGS		= -c -Os -fomit-frame-pointer -std=c99 -DCPU_VERS=68000 -DRELEASE_DATE=$(DATE)
-CFLAGS_030	= -c -mcpu=68030 -Os -fomit-frame-pointer -std=c99 -DCPU_VERS=68030 -DRELEASE_DATE=$(DATE)
-CFLAGS_040	= -c -mcpu=68040 -Os -fomit-frame-pointer -std=c99 -DCPU_VERS=68040 -DRELEASE_DATE=$(DATE)
-CFLAGS_060	= -c -mcpu=68060 -Os -fomit-frame-pointer -std=c99 -DCPU_VERS=68060 -DRELEASE_DATE=$(DATE)
-CFLAGS_MOS	= -c -Os -fomit-frame-pointer -std=c99 -DCPU_VERS=MorphOS -DRELEASE_DATE=$(DATE)
-CFLAGS_OS4	= -c -Os -fomit-frame-pointer -std=c99 -D__USE_INLINE__ -DCPU_VERS=AmigaOS4 -DRELEASE_DATE=$(DATE)
+INCLUDES	= $(addprefix -I,$(NDK_INC) $(MUI_INC))
+
+CFLAGS = -c -std=c99 -noixemul -fomit-frame-pointer $(VERS_FLAGS)
+
+ifneq (,$(filter 000 030 040 060,$(CPU)))
+CFLAGS += -Os -DCPU_VERS=68$(CPU)
+ifneq (000,$(CPU))
+CFLAGS += -mcpu=68$(CPU)
+endif
+endif
+# Apollo 68080 (Vampire): the 68080 code generator and its FPU
+ifeq (080,$(CPU))
+CFLAGS += -O2 -m68080 -m68881 -ffast-math -DCPU_VERS=68080
+endif
+
+ifeq ($(DEBUG), 1)
+CFLAGS += -g
+endif
 
 ifeq ($(BENCH), 1)
 CFLAGS += -DBENCH
 endif
 
 ##########################################################################
-# Builder settings
+# Linker settings
 ##########################################################################
-#MKLIB			= join
-LIBFLAGS		= -v -lamiga -lstubs -o
-LIBFLAGS_MOS	= -v -lamiga -lstubs -o
-LIBFLAGS_OS4	= -v -lamiga -lstubs -o
+LIBFLAGS = -noixemul -lamiga -lmui
+
+ifeq (080,$(CPU))
+LIBFLAGS += -m68080 -m68881
+endif
 
 ##########################################################################
 # Object files which are part of iGame
 ##########################################################################
 
-include make_includes/obj_files.inc
+igame_OBJS	= src/funcs_$(CPU).o src/iGameGUI_$(CPU).o \
+	src/iGameMain_$(CPU).o src/strfuncs_$(CPU).o src/fsfuncs_$(CPU).o \
+	src/slavesList_$(CPU).o src/genresList_$(CPU).o \
+	src/chipsetList_$(CPU).o src/WinInfo_$(CPU).o src/WinProps_$(CPU).o \
+	src/WinAbout_$(CPU).o
 
 ##########################################################################
 # Rule for building
 ##########################################################################
 
-include make_includes/rules.inc
+iGame: iGame.$(CPU)
+
+iGame.$(CPU): $(igame_OBJS)
+	$(LINK) $(igame_OBJS) $(LIBFLAGS) -o $@
 
 ##########################################################################
 # catalog files
@@ -66,73 +92,54 @@ include make_includes/rules.inc
 
 include make_includes/catalogs.inc
 
-catalogs/%/iGame.catalog: catalogs/%/iGame.ct catalogs/iGame.cd
-	flexcat catalogs/iGame.cd $< CATALOG $@ FILL QUIET || exit 0
+catalogs/%/iGame.catalog: catalogs/po/%.po catalogs/iGame.cd
+	mkdir -p $(dir $@)
+	$(FLEXCAT) POFILE $< CATALOG $@ FILL QUIET || exit 0
 
 ##########################################################################
-# object files (generic 000)
+# build rules
 ##########################################################################
 
-include make_includes/obj_000.inc
+%_$(CPU).o: %.c
+	$(CC) $(CFLAGS) $(INCLUDES) -o $@ $<
+
+src/funcs_$(CPU).o: src/funcs.c src/iGame_strings.h src/strfuncs.h \
+	src/fsfuncs.h src/iGameExtern.h src/slavesList.h src/genresList.h \
+	src/chipsetList.h
+
+src/iGameGUI_$(CPU).o: src/iGameGUI.c src/iGameGUI.h src/iGame_strings.h \
+	src/fsfuncs.h src/iGameExtern.h src/version.h src/WinInfo.h \
+	src/WinProps.h src/WinAbout.h
+
+src/iGameMain_$(CPU).o: src/iGameMain.c src/iGameExtern.h
+
+src/strfuncs_$(CPU).o: src/strfuncs.c src/iGameExtern.h src/strfuncs.h \
+	src/iGame_strings.h
+
+src/fsfuncs_$(CPU).o: src/fsfuncs.c src/fsfuncs.h src/funcs.h \
+	src/iGameExtern.h src/slavesList.h src/genresList.h \
+	src/chipsetList.h src/iGame_strings.h
+
+src/slavesList_$(CPU).o: src/slavesList.c src/slavesList.h
+
+src/genresList_$(CPU).o: src/genresList.c src/genresList.h src/strfuncs.h
+
+src/chipsetList_$(CPU).o: src/chipsetList.c src/chipsetList.h src/strfuncs.h
+
+src/WinInfo_$(CPU).o: src/WinInfo.c src/WinInfo.h src/iGameExtern.h \
+	src/iGameGUI.h src/iGame_strings.h src/funcs.h
+
+src/WinProps_$(CPU).o: src/WinProps.c src/WinProps.h src/iGameExtern.h \
+	src/iGameGUI.h src/iGame_strings.h src/funcs.h src/fsfuncs.h
+
+src/WinAbout_$(CPU).o: src/WinAbout.c src/WinAbout.h src/iGameExtern.h \
+	src/iGameGUI.h src/iGame_strings.h src/strfuncs.h
 
 ##########################################################################
-# object files (030)
-##########################################################################
-
-include make_includes/obj_030.inc
-
-##########################################################################
-# object files (040)
-##########################################################################
-
-include make_includes/obj_040.inc
-
-##########################################################################
-# object files (060)
-##########################################################################
-
-include make_includes/obj_060.inc
-
-##########################################################################
-# object files (MOS)
-##########################################################################
-
-include make_includes/obj_mos.inc
-
-##########################################################################
-# object files (AOS4)
-##########################################################################
-
-include make_includes/obj_os4.inc
-
-##########################################################################
-# generic build options
+# generic rules
 ##########################################################################
 
 clean:
-	rm iGame iGame.* src/funcs*.o src/iGameGUI*.o src/iGameMain*.o src/strfuncs*.o src/iGame_cat*.o $(catalog_files)
+	rm -f iGame.* $(igame_OBJS) $(catalog_files)
 
-# pack everything in a nice lha file
-release: $(catalog_files)
-	cp required_files iGame_rel/iGame-$(DATE) -r
-	cp alt_icons iGame_rel/iGame-$(DATE)/Icons -r
-	cp iGame_rel/iGame-$(DATE)/igame_drawer_3.0.info iGame_rel/iGame-$(DATE).info
-	mv iGame_rel/iGame-$(DATE)/igame_drawer_3.0.info iGame_rel/iGame-$(DATE)/Icons/
-	mv iGame_rel/iGame-$(DATE)/igame_drawer.info iGame_rel/iGame-$(DATE)/Icons/
-	if [ -f "iGame" ]; then cp iGame iGame_rel/iGame-$(DATE)/; fi
-	if [ -f "iGame.030" ]; then cp iGame.030 iGame_rel/iGame-$(DATE)/; fi
-	if [ -f "iGame.040" ]; then cp iGame.040 iGame_rel/iGame-$(DATE)/; fi
-	if [ -f "iGame.060" ]; then cp iGame.060 iGame_rel/iGame-$(DATE)/; fi
-	if [ -f "iGame.MOS" ]; then cp iGame.MOS iGame_rel/iGame-$(DATE)/; fi
-	if [ -f "iGame.OS4" ]; then cp iGame.OS4 iGame_rel/iGame-$(DATE)/; fi
-	mkdir iGame_rel/iGame-$(DATE)/catalogs
-	cp catalogs/iGame.cd iGame_rel/iGame-$(DATE)/catalogs/
-	cd iGame_rel/iGame-$(DATE) && mkdir $(catalog_dirs)
-	for c in $(catalog_files); do cp $$c iGame_rel/iGame-$(DATE)/$$(dirname $$c)/; done
-	cp CHANGELOG.md iGame_rel/iGame=$(DATE)/
-	cd iGame_rel && lha -aq2o6 iGame-$(DATE).lha iGame-$(DATE)/ iGame-$(DATE).info
-
-clean-release:
-	rm -rf iGame_rel/iGame-$(DATE)
-	rm iGame_rel/iGame-$(DATE).lha
-	rm iGame_rel/iGame-$(DATE).info
+.PHONY: all iGame catalogs clean
