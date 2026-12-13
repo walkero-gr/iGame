@@ -72,7 +72,7 @@
 #include "WinAbout.h"
 
 extern igame_settings *current_settings;
-extern blockGuiGfx;
+extern BOOL blockGuiGfx;
 
 #ifndef __morphos__
 static void translateMenu(struct NewMenu *);

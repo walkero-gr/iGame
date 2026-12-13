@@ -1,5 +1,9 @@
 ## iGame VERSION_TAG - [RELEASE_DATE]
+### Added
+- The GCC Makefile builds all sources for every CPU target (make CPU=000|030|040|060|080), including a 68080 build (iGame.080)
+
 ### Fixed
+- Fixed the errors and warnings of the GCC 6.5 build
 - Fixed the screenshots being visible for the selected entry on MorphOS (#255)
 - Fixed duplicate records in list when the repository was scanned repeatedly, and the igame.data files were used. This was surfaced only on MorphOS, but could be a potential problem on other systems as well (#265)
 - Fixed a few memory leaks

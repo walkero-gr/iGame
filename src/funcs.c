@@ -95,7 +95,7 @@ listFilters filters = {0};
 
 void setStatusText(char *text)
 {
-	set(app->TX_Status, MUIA_Text_Contents, text);
+	set(app->TX_Status, MUIA_Text_Contents, (ULONG)text);
 }
 
 static void apply_settings()
@@ -343,7 +343,7 @@ static void populateGenresLists(void)
 	app->GenresContent[cnt] = (unsigned char*)GetMBString(MSG_UnknownGenre);
 	app->GenresContent[cnt++] = NULL;
 
-	nnset(app->CY_AddGameGenre, MUIA_Cycle_Entries, app->GenresContent);
+	nnset(app->CY_AddGameGenre, MUIA_Cycle_Entries, (ULONG)app->GenresContent);
 	if (!current_settings->hide_side_panel)
 	{
 		nnset(app->LV_GenresList, MUIA_List_Active, MUIV_List_Active_Top);
@@ -365,7 +365,7 @@ static void populateChipsetList(void)
 	}
 
 	app->CY_ChipsetListContent[cnt++] = NULL;
-	set(app->CY_ChipsetList, MUIA_Cycle_Entries, app->CY_ChipsetListContent);
+	set(app->CY_ChipsetList, MUIA_Cycle_Entries, (ULONG)app->CY_ChipsetListContent);
 }
 
 // Clears the list of items
@@ -415,7 +415,7 @@ void app_start(void)
 	}
 	filter_change();
 	set(app->WI_MainWindow, MUIA_Window_Sleep, FALSE);
-	set(app->WI_MainWindow, MUIA_Window_ActiveObject, app->LV_GamesList);
+	set(app->WI_MainWindow, MUIA_Window_ActiveObject, (ULONG)app->LV_GamesList);
 }
 
 void filter_change(void)
@@ -745,7 +745,7 @@ static void showSlavesList(void)
 				MUIV_NList_Insert_Bottom);
 
 			cnt++;
-nextItem:
+nextItem:;
 		}
 
 		currPtr = currPtr->next;
@@ -1308,12 +1308,12 @@ void slaveProperties(void)
 	{
 		setSlavesListBuffer(node);
 
-		set(app->TX_PropertiesGameTitle, MUIA_Text_Contents, node->title);
+		set(app->TX_PropertiesGameTitle, MUIA_Text_Contents, (ULONG)node->title);
 		if(!isStringEmpty(node->user_title))
 		{
-			set(app->TX_PropertiesGameTitle, MUIA_Text_Contents, node->user_title);
+			set(app->TX_PropertiesGameTitle, MUIA_Text_Contents, (ULONG)node->user_title);
 		}
-		set(app->PA_PropertiesSlavePath, MUIA_String_Contents, node->path);
+		set(app->PA_PropertiesSlavePath, MUIA_String_Contents, (ULONG)node->path);
 
 		updateToolTypesText(node->path);
 
@@ -1362,11 +1362,11 @@ void updateToolTypesText(const char *buf)
 		strlcpy(pathBuffer, substring(pathBuffer, 0, -6), pathSize); // Remove the .slave extension
 		getIconTooltypes(pathBuffer, tooltypesBuffer);
 		set(app->TX_PropertiesTooltypes, MUIA_Disabled, FALSE);
-		set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, tooltypesBuffer);
+		set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, (ULONG)tooltypesBuffer);
 	}
 	else
 	{
-		set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, "");
+		set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, (ULONG)"");
 		set(app->TX_PropertiesTooltypes, MUIA_Disabled, TRUE);
 	}
 	free(pathBuffer);
@@ -1659,8 +1659,8 @@ void msg_box(const char* msg)
 
 void add_non_whdload(void)
 {
-	set(app->STR_AddTitle, MUIA_String_Contents, NULL);
-	set(app->PA_AddGame, MUIA_String_Contents, NULL);
+	set(app->STR_AddTitle, MUIA_String_Contents, (ULONG)NULL);
+	set(app->PA_AddGame, MUIA_String_Contents, (ULONG)NULL);
 	set(app->WI_AddNonWHDLoad, MUIA_Window_Open, TRUE);
 }
 
@@ -1887,22 +1887,22 @@ void getItemInformation(void)
 		// This is used when the item data change and gets saved
 		setSlavesListBuffer(node);
 
-		set(app->STR_WI_Information_Title, MUIA_String_Contents, node->title);
+		set(app->STR_WI_Information_Title, MUIA_String_Contents, (ULONG)node->title);
 		if(!isStringEmpty(node->user_title))
 		{
-			set(app->STR_WI_Information_Title, MUIA_String_Contents, node->user_title);
+			set(app->STR_WI_Information_Title, MUIA_String_Contents, (ULONG)node->user_title);
 		}
 
 		snprintf(tmpStr, sizeof(tmpStr), "%d", node->year);
-		set(app->TX_WI_Information_Year, MUIA_Text_Contents, tmpStr);
+		set(app->TX_WI_Information_Year, MUIA_Text_Contents, (ULONG)tmpStr);
 
 		snprintf(tmpStr, sizeof(tmpStr), "%d", node->players);
-		set(app->TX_WI_Information_Players, MUIA_Text_Contents, tmpStr);
+		set(app->TX_WI_Information_Players, MUIA_Text_Contents, (ULONG)tmpStr);
 
 		snprintf(tmpStr, sizeof(tmpStr), "%d", node->times_played);
-		set(app->TX_WI_Information_TimesPlayed, MUIA_Text_Contents, tmpStr);
+		set(app->TX_WI_Information_TimesPlayed, MUIA_Text_Contents, (ULONG)tmpStr);
 
-		set(app->TX_WI_Information_Chipset, MUIA_Text_Contents, node->chipset);
+		set(app->TX_WI_Information_Chipset, MUIA_Text_Contents, (ULONG)node->chipset);
 
 		set(app->CH_WI_Information_Favourite, MUIA_Selected, node->favourite);
 
@@ -1952,7 +1952,7 @@ void getItemInformation(void)
 
 							if(!strcmp(tokens[0], "by"))
 							{
-								set(app->TX_WI_Information_ReleasedBy, MUIA_Text_Contents, tokens[1]);
+								set(app->TX_WI_Information_ReleasedBy, MUIA_Text_Contents, (ULONG)tokens[1]);
 							}
 
 							// Check if the MCC_URLText is available and disable the following code
@@ -1965,7 +1965,7 @@ void getItemInformation(void)
 								if(!strcmp(tokens[0], "lemon") && !isStringEmpty(tokens[1]) && isNumeric(tokens[1]))
 								{
 									snprintf(urlBuffer, urlBufferSize, DEFAULT_LEMONAMIGA_URL, tokens[1]);
-									set(app->URL_WI_Information_Lemonamiga, MUIA_Urltext_Url, urlBuffer);
+									set(app->URL_WI_Information_Lemonamiga, MUIA_Urltext_Url, (ULONG)urlBuffer);
 									set(app->URL_WI_Information_Lemonamiga, MUIA_ShowMe, TRUE);
 									linksCnt++;
 								}
@@ -1973,7 +1973,7 @@ void getItemInformation(void)
 								if(!strcmp(tokens[0], "hol") && !isStringEmpty(tokens[1]) && isNumeric(tokens[1]))
 								{
 									snprintf(urlBuffer, urlBufferSize, DEFAULT_HOL_URL, tokens[1]);
-									set(app->URL_WI_Information_HOL, MUIA_Urltext_Url, urlBuffer);
+									set(app->URL_WI_Information_HOL, MUIA_Urltext_Url, (ULONG)urlBuffer);
 									set(app->URL_WI_Information_HOL, MUIA_ShowMe, TRUE);
 									linksCnt++;
 								}
@@ -1981,7 +1981,7 @@ void getItemInformation(void)
 								if(!strcmp(tokens[0], "pouet") && !isStringEmpty(tokens[1]) && isNumeric(tokens[1]))
 								{
 									snprintf(urlBuffer, urlBufferSize, DEFAULT_POUET_URL, tokens[1]);
-									set(app->URL_WI_Information_Pouet, MUIA_Urltext_Url, urlBuffer);
+									set(app->URL_WI_Information_Pouet, MUIA_Urltext_Url, (ULONG)urlBuffer);
 									set(app->URL_WI_Information_Pouet, MUIA_ShowMe, TRUE);
 									linksCnt++;
 								}
@@ -2011,7 +2011,7 @@ void getItemInformation(void)
 		free(igameDataPath);
 
 		//set the genre
-		set(app->STR_WI_Information_Genre, MUIA_String_Contents, node->genre);
+		set(app->STR_WI_Information_Genre, MUIA_String_Contents, (ULONG)node->genre);
 
 		set(app->WI_Information, MUIA_Window_Open, TRUE);
 	}

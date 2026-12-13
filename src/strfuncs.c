@@ -296,7 +296,7 @@ STRPTR GetMBString(ULONG refId)
 	const struct iGame_ArrayType *t = iGame_Array + refId;
 
 	#ifndef __amigaos4__
-	return LocaleBase ? GetCatalogStr(Catalog, t->cca_ID, t->cca_Str) : t->cca_Str;
+	return (STRPTR)(LocaleBase ? GetCatalogStr(Catalog, t->cca_ID, t->cca_Str) : t->cca_Str);
 	#else
 	return GetCatalogStr(Catalog, t->cca_ID, t->cca_Str);
 	#endif

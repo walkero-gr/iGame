@@ -73,7 +73,7 @@ HOOKPROTONH(ObjStrFunc, int, Object *popObject, Object *strObject)
 {
 	char *selectedGenre;
 	DoMethod(popObject, MUIM_List_GetEntry, MUIV_List_GetEntry_Active, &selectedGenre);
-	set(strObject, MUIA_String_Contents, selectedGenre);
+	set(strObject, MUIA_String_Contents, (ULONG)selectedGenre);
 }
 MakeStaticHook(ObjStrHook, ObjStrFunc);
 

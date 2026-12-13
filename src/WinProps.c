@@ -61,7 +61,7 @@ HOOKPROTO(StopHookFunc, void, Object *strObj, const struct FileRequester *req)
 		if (buf[strlen(buf) - 1] != '/')
 			strlcat(buf, "/", pathSize);
 		strlcat(buf, req->fr_File, pathSize);
-		set(strObj, MUIA_String_Contents, buf);
+		set(strObj, MUIA_String_Contents, (ULONG)buf);
 		updateToolTypesText(buf);
 
 		free(buf);
