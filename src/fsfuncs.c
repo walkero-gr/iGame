@@ -127,6 +127,8 @@ void getFullPath(const char *path, char *result)
 		return;
 	}
 
+	// not found (e.g. an assign that is not there): keep the path as it is
+	strcpy(result, path);
 	free(buf);
 }
 
@@ -295,7 +297,7 @@ static char *csv_append_str(char *p, const char *s)
 void slavesListSaveToCSV(const char *filename)
 {
 	char csvFilename[32];
-	set(app->TX_Status, MUIA_Text_Contents, (const char*)GetMBString(MSG_SavingGamelist));
+	set(app->TX_Status, MUIA_Text_Contents, (ULONG)GetMBString(MSG_SavingGamelist));
 
 	strlcpy(csvFilename, filename, sizeof(csvFilename));
 	strlcat(csvFilename, ".csv", sizeof(csvFilename));
@@ -508,7 +510,7 @@ void open_current_dir(void)
 	Execute(exec, 0, 0);
 	FreeVec(exec);
 #else
-	OpenWorkbenchObject(buf);
+	OpenWorkbenchObject(buf, TAG_DONE);
 #endif
 	FreeVec(buf);
 }
@@ -603,7 +605,7 @@ void setIconTooltypes(char *path, char *tooltypes)
 				BOOL success;
 				success = PutIconTags(path, diskObj,
 					ICONPUTA_DropNewIconToolTypes, TRUE,
-					ICONA_ErrorCode, &errorCode,
+					ICONA_ErrorCode, (ULONG)&errorCode,
 				TAG_DONE);
 
 				if(success == FALSE)
@@ -628,7 +630,7 @@ BOOL checkSlaveInTooltypes(char *infoFile, char *slaveName)
 	struct DiskObject *diskObj = GetDiskObjectNew(infoFile);
 	if(diskObj)
 	{
-		if (MatchToolValue(FindToolType(diskObj->do_ToolTypes, "SLAVE"), slaveName))
+		if (MatchToolValue(FindToolType((CONST_STRPTR *)diskObj->do_ToolTypes, "SLAVE"), slaveName))
 		{
 			FreeDiskObject(diskObj);
 			return TRUE;
