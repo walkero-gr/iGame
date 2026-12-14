@@ -1,5 +1,10 @@
 ## iGame VERSION_TAG - [RELEASE_DATE]
 ### Fixed
+- The status line uses the C library snprintf, so the game count is not printed from the high 16 bits of a 32-bit number
+- A WHDLoad tooltype is formatted into its own buffer. A hex value uses %ld, a quoted value no longer writes past the split token, and the unused tooltype buffer is not allocated
+- A settings line that does not end with a newline keeps its last character
+- A genre name that does not end with a newline keeps its last character
+- substring no longer reads past a path that is shorter than the requested cut, and the callers free that temporary string
 - Fixed the screenshots being visible for the selected entry on MorphOS (#255)
 - Fixed duplicate records in list when the repository was scanned repeatedly, and the igame.data files were used. This was surfaced only on MorphOS, but could be a potential problem on other systems as well (#265)
 - Fixed a few memory leaks

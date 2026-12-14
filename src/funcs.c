@@ -212,7 +212,8 @@ igame_settings *load_settings(const char* filename)
 				if (FGets(fpsettings, file_line, buffer_size) == NULL)
 					break;
 
-				file_line[strlen(file_line) - 1] = '\0';
+				if (file_line[0] != '\0' && file_line[strlen(file_line) - 1] == '\n')
+					file_line[strlen(file_line) - 1] = '\0';
 				if (strlen(file_line) == 0)
 					continue;
 
@@ -506,7 +507,14 @@ static void launchSlave(slavesList *node)
 					(strcasestr(FIblock->fib_FileName, ".info"))
 				) {
 					getFullPath(FIblock->fib_FileName, infoPath);
-					snprintf(infoPath, bufSize, "%s", substring(infoPath, 0, -5));
+					{
+						STRPTR cut = substring(infoPath, 0, -5);
+						if (cut != NULL)
+						{
+							snprintf(infoPath, bufSize, "%s", cut);
+							free(cut);
+						}
+					}
 
 					// Get the slave filename
 					getNameFromPath(node->path, buf, bufSize);
@@ -520,7 +528,7 @@ static void launchSlave(slavesList *node)
 #if defined(__morphos__)
 						snprintf(exec, execSize, "open %s", buf);
 #else
-						prepareWHDExecution(infoPath, exec);
+						prepareWHDExecution(infoPath, exec, execSize);
 #endif
 						// Update statistics info
 						node->last_played = 1;
@@ -637,7 +645,7 @@ void launch_game(void)
 		launchFromWB(existingNode);
 	}
 
-	sprintf(buf, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(-1));
+	snprintf(buf, bufSize, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(-1));
 	setStatusText(buf);
 
 	FreeVec(buf);
@@ -753,7 +761,7 @@ nextItem:
 	DoMethod(app->LV_GamesList, MUIM_NList_Sort);
 	set(app->LV_GamesList, MUIA_NList_Quiet, FALSE);
 
-	sprintf(buf, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(cnt));
+	snprintf(buf, bufSize, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(cnt));
 	setStatusText(buf);
 	free(buf);
 }
@@ -1150,7 +1158,14 @@ static void get_screenshot_path(char *game_title, char *result)
 		// Return the slave icon from the game folder, if exists
 		// TODO: Check if this item is a slave. If not don't use the substring
 #if !defined(__morphos__)
-		snprintf(result, sizeof(char) * MAX_PATH_SIZE, "%s.info", substring(existingNode->path, 0, -6));
+		{
+			STRPTR cut = substring(existingNode->path, 0, -6);
+			if (cut != NULL)
+			{
+				snprintf(result, sizeof(char) * MAX_PATH_SIZE, "%s.info", cut);
+				free(cut);
+			}
+		}
 		if(checkImageDatatype(result))
 		{
 			free(buf);
@@ -1339,7 +1354,14 @@ void saveItemProperties(void)
 		// Save the tooltypes
 		showDefaultScreenshot();
 		STRPTR tooltypesBuffer = (STRPTR)DoMethod(app->TX_PropertiesTooltypes, MUIM_TextEditor_ExportText);
-		snprintf(buf, sizeof(node->path), "%s", substring(node->path, 0, -6));
+		{
+			STRPTR cut = substring(node->path, 0, -6);
+			if (cut != NULL)
+			{
+				snprintf(buf, sizeof(node->path), "%s", cut);
+				free(cut);
+			}
+		}
 		setIconTooltypes(buf, tooltypesBuffer);
 		game_click();
 	}
@@ -1359,7 +1381,14 @@ void updateToolTypesText(const char *buf)
 	strlcpy(pathBuffer, buf, pathSize);
 	if (strcasestr(buf, ".slave"))
 	{
-		strlcpy(pathBuffer, substring(pathBuffer, 0, -6), pathSize); // Remove the .slave extension
+		{
+			STRPTR cut = substring(pathBuffer, 0, -6); // Remove the .slave extension
+			if (cut != NULL)
+			{
+				strlcpy(pathBuffer, cut, pathSize);
+				free(cut);
+			}
+		}
 		getIconTooltypes(pathBuffer, tooltypesBuffer);
 		set(app->TX_PropertiesTooltypes, MUIA_Disabled, FALSE);
 		set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, tooltypesBuffer);
@@ -1440,11 +1469,16 @@ void open_list(void)
 //function to return the dec eq of a hex no.
 int hex2dec(char *hexin)
 {
-	unsigned int dec;
+	unsigned int dec = 0;
+
+	if (hexin == NULL || hexin[0] == '\0')
+		return 0;
 	//lose the first $ character
-	hexin++;
-	sscanf(hexin, "%x", &dec);
-	return dec;
+	if (hexin[0] == '$')
+		hexin++;
+	if (sscanf(hexin, "%x", &dec) != 1)
+		return 0;
+	return (int)dec;
 }
 
 static LONG xget(Object* obj, ULONG attribute)

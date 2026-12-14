@@ -40,7 +40,7 @@ BOOL isPathFolder(char *);
 void getIconTooltypes(char *, char *);
 void setIconTooltypes(char *, char *);
 BOOL checkSlaveInTooltypes(char *, char *);
-void prepareWHDExecution(char *, char *);
+void prepareWHDExecution(char *, char *, int);
 void getIGameDataInfo(char *, slavesList *);
 void loadGenresFromFile(void);
 BOOL isPathOnAssign(const char *);

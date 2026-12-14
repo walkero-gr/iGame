@@ -270,8 +270,20 @@ STRPTR substring(STRPTR string, int position, int length)
 {
 	STRPTR p;
 	unsigned int c;
+	size_t size;
+
+	if (string == NULL)
+		return NULL;
+
+	size = strlen(string);
 	if (position < 0) position = 0;
-	if (length < 0) length = strlen(string) + length;
+	if ((size_t)position > size)
+		position = (int)size;
+	if (length < 0) length = (int)size + length;
+	if (length < 0)
+		length = 0;
+	if ((size_t)position + (size_t)length > size)
+		length = (int)(size - (size_t)position);
 
 	p = malloc(length+1);
 

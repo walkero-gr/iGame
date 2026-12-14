@@ -538,9 +538,8 @@ void getIconTooltypes(char *path, char *result)
 				FreeDiskObject(diskObj);
 				return;
 			}
-			char *buf = AllocVec(sizeof(char) * MAX_TOOLTYPE_SIZE, MEMF_CLEAR);
+			char *buf;
 
-			// cppcheck-suppress redundantInitialization
 			for (STRPTR *tool_types = diskObj->do_ToolTypes; (buf = *tool_types); ++tool_types)
 			{
 				if (!strncmp(buf, "*** DON'T EDIT", 14) || !strncmp(buf, "IM", 2))
@@ -549,7 +548,6 @@ void getIconTooltypes(char *path, char *result)
 				strcat(result, buf);
 				strcat(result, "\n");
 			}
-			FreeVec(buf);
 			FreeDiskObject(diskObj);
 		}
 	}
@@ -642,51 +640,109 @@ BOOL checkSlaveInTooltypes(char *infoFile, char *slaveName)
 * Prepare the exec command based on icon tooltypes
 * The infoFile needs to be the full file path without .info at the end
 */
-void prepareWHDExecution(char *infoFile, char *result)
+static void freeSplit(char **table)
+{
+	int i;
+
+	if (table == NULL)
+		return;
+	for (i = 0; table[i] != NULL; i++)
+		free(table[i]);
+	free(table);
+}
+
+static BOOL appendArg(char *result, int resultSize, const char *arg)
+{
+	int used;
+	int argLen;
+
+	if (result == NULL || arg == NULL || resultSize <= 0)
+		return FALSE;
+	used = (int)strlen(result);
+	argLen = (int)strlen(arg);
+	if (used >= resultSize || argLen + 2 > resultSize - used)
+		return FALSE;
+	result[used] = ' ';
+	memcpy(result + used + 1, arg, (size_t)argLen + 1);
+	return TRUE;
+}
+
+void prepareWHDExecution(char *infoFile, char *result, int resultSize)
 {
 	char *tooltypes = AllocVec(sizeof(char) * 1024, MEMF_CLEAR);
-	getIconTooltypes(infoFile, tooltypes);
+	char **table;
 
-	char *buf = AllocVec(sizeof(char) * MAX_TOOLTYPE_SIZE, MEMF_CLEAR);
-	char **table = my_split(tooltypes, "\n");
-	strcpy(result, "whdload");
-	for (table; (buf = *table); ++table)  // cppcheck-suppress redundantInitialization
+	if (result != NULL && resultSize > 0)
+		result[0] = '\0';
+	if (tooltypes == NULL || result == NULL || resultSize < 8)
 	{
-		if (buf[0] == ' ') continue;
-		if (buf[0] == '(') continue;
-		if (buf[0] == '*') continue;
-		if (buf[0] == ';') continue;
-		if (buf[0] == '\0') continue;
-		if (buf[0] == -69) continue; // »
-		if (buf[0] == -85) continue; // «
-		if (buf[0] == 34) continue; // \"
-		if (buf[0] == '.') continue;
-		if (buf[0] == '=') continue;
-		if (buf[0] == '#') continue;
-		if (buf[0] == '!') continue;
-
-		char** tmpTbl = my_split(buf, "=");
-		if (tmpTbl[1] != NULL)
-		{
-			if (tmpTbl[1][0] == '$')
-			{
-				sprintf(buf, "%s=%d", tmpTbl[0], hex2dec((char *)tmpTbl[1]));
-			}
-			else if (isNumeric(tmpTbl[1]))
-			{
-				sprintf(buf, "%s=%s", tmpTbl[0], tmpTbl[1]);
-			}
-			else
-			{
-				sprintf(buf, "%s=\"%s\"", tmpTbl[0], tmpTbl[1]);
-			}
-		}
-
-		strcat(result, " ");
-		strcat(result, buf);
+		FreeVec(tooltypes);
+		return;
 	}
 
-	FreeVec(buf);
+	getIconTooltypes(infoFile, tooltypes);
+	strcpy(result, "whdload");
+	table = my_split(tooltypes, "\n");
+	if (table != NULL)
+	{
+		char **row;
+
+		for (row = table; *row != NULL; ++row)
+		{
+			char *buf = *row;
+			char *arg = buf;
+			char *formatted = NULL;
+			char **tmpTbl = NULL;
+
+			if (buf[0] == ' ') continue;
+			if (buf[0] == '(') continue;
+			if (buf[0] == '*') continue;
+			if (buf[0] == ';') continue;
+			if (buf[0] == '\0') continue;
+			if (buf[0] == -69) continue; // »
+			if (buf[0] == -85) continue; // «
+			if (buf[0] == 34) continue; // \"
+			if (buf[0] == '.') continue;
+			if (buf[0] == '=') continue;
+			if (buf[0] == '#') continue;
+			if (buf[0] == '!') continue;
+
+			tmpTbl = my_split(buf, "=");
+			if (tmpTbl != NULL && tmpTbl[1] != NULL)
+			{
+				size_t bytes;
+
+				if (tmpTbl[1][0] == '$')
+				{
+					bytes = strlen(tmpTbl[0]) + 16;
+					formatted = malloc(bytes);
+					if (formatted != NULL)
+						snprintf(formatted, bytes, "%s=%ld", tmpTbl[0], (long)hex2dec(tmpTbl[1]));
+				}
+				else if (isNumeric(tmpTbl[1]))
+				{
+					bytes = strlen(tmpTbl[0]) + strlen(tmpTbl[1]) + 2;
+					formatted = malloc(bytes);
+					if (formatted != NULL)
+						snprintf(formatted, bytes, "%s=%s", tmpTbl[0], tmpTbl[1]);
+				}
+				else
+				{
+					bytes = strlen(tmpTbl[0]) + strlen(tmpTbl[1]) + 4;
+					formatted = malloc(bytes);
+					if (formatted != NULL)
+						snprintf(formatted, bytes, "%s=\"%s\"", tmpTbl[0], tmpTbl[1]);
+				}
+				if (formatted != NULL)
+					arg = formatted;
+			}
+			freeSplit(tmpTbl);
+			appendArg(result, resultSize, arg);
+			free(formatted);
+		}
+		freeSplit(table);
+	}
+
 	FreeVec(tooltypes);
 }
 
@@ -750,7 +806,8 @@ void loadGenresFromFile(void)
 		char *line = malloc(lineSize * sizeof(char));
 		while (FGets(fpgenres, line, lineSize) != NULL)
 		{
-			line[strlen(line) - 1] = '\0';
+			if (line[0] != '\0' && line[strlen(line) - 1] == '\n')
+				line[strlen(line) - 1] = '\0';
 			if (!isStringEmpty(line))
 			{
 				addGenreInList(line);
