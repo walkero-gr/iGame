@@ -637,7 +637,7 @@ void launch_game(void)
 		launchFromWB(existingNode);
 	}
 
-	sprintf(buf, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(-1));
+	snprintf(buf, bufSize, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(-1));
 	setStatusText(buf);
 
 	FreeVec(buf);
@@ -753,7 +753,7 @@ nextItem:
 	DoMethod(app->LV_GamesList, MUIM_NList_Sort);
 	set(app->LV_GamesList, MUIA_NList_Quiet, FALSE);
 
-	sprintf(buf, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(cnt));
+	snprintf(buf, bufSize, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(cnt));
 	setStatusText(buf);
 	free(buf);
 }
