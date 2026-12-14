@@ -526,31 +526,56 @@ BOOL isPathFolder(char *path)
 * Get the icon tooltypes and copies them in result
 * The path needs to be the full file path without .info at the end
 */
-void getIconTooltypes(char *path, char *result)
+static BOOL appendText(char *dest, int destSize, const char *text)
 {
-	if (IconBase)
+	int used;
+	int add;
+
+	if (dest == NULL || text == NULL || destSize <= 0)
+		return FALSE;
+	used = (int)strlen(dest);
+	add = (int)strlen(text);
+	if (used >= destSize || add + 1 > destSize - used)
+		return FALSE;
+	memcpy(dest + used, text, (size_t)add + 1);
+	return TRUE;
+}
+
+BOOL getIconTooltypes(char *path, char *result, int resultSize)
+{
+	struct DiskObject *diskObj;
+	char *buf;
+	STRPTR *tool_types;
+
+	if (result == NULL || resultSize <= 0)
+		return FALSE;
+	result[0] = '\0';
+	if (!IconBase)
+		return TRUE;
+
+	diskObj = GetDiskObjectNew(path);
+	if (diskObj == NULL)
+		return TRUE;
+	if (diskObj->do_ToolTypes == NULL)
 	{
-		struct DiskObject *diskObj = GetDiskObjectNew(path);
-		if(diskObj)
+		FreeDiskObject(diskObj);
+		return TRUE;
+	}
+
+	for (tool_types = diskObj->do_ToolTypes; (buf = *tool_types) != NULL; ++tool_types)
+	{
+		if (!strncmp(buf, "*** DON'T EDIT", 14) || !strncmp(buf, "IM", 2))
+			continue;
+		if (!appendText(result, resultSize, buf) || !appendText(result, resultSize, "\n"))
 		{
-			if (diskObj->do_ToolTypes == NULL)
-			{
-				FreeDiskObject(diskObj);
-				return;
-			}
-			char *buf;
-
-			for (STRPTR *tool_types = diskObj->do_ToolTypes; (buf = *tool_types); ++tool_types)
-			{
-				if (!strncmp(buf, "*** DON'T EDIT", 14) || !strncmp(buf, "IM", 2))
-					continue;
-
-				strcat(result, buf);
-				strcat(result, "\n");
-			}
+			result[0] = '\0';
 			FreeDiskObject(diskObj);
+			return FALSE;
 		}
 	}
+
+	FreeDiskObject(diskObj);
+	return TRUE;
 }
 
 void setIconTooltypes(char *path, char *tooltypes)
@@ -642,13 +667,67 @@ BOOL checkSlaveInTooltypes(char *infoFile, char *slaveName)
 */
 static void freeSplit(char **table)
 {
-	int i;
-
 	if (table == NULL)
 		return;
-	for (i = 0; table[i] != NULL; i++)
+	for (int i = 0; table[i] != NULL; i++)
 		free(table[i]);
 	free(table);
+}
+
+static BOOL tooltypeIgnored(const char *buf)
+{
+	char initial;
+
+	if (buf == NULL || buf[0] == '\0')
+		return TRUE;
+	initial = buf[0];
+	if (initial == ' ' || initial == '(' || initial == '*' || initial == ';')
+		return TRUE;
+	if (initial == '.' || initial == '=' || initial == '#' || initial == '!')
+		return TRUE;
+	if (initial == 34 || initial == -69 || initial == -85)
+		return TRUE;
+	return FALSE;
+}
+
+static char *formatTooltype(char *buf, BOOL *failed)
+{
+	char **parts;
+	char *formatted = NULL;
+	size_t bytes = 0;
+
+	*failed = FALSE;
+	parts = my_split(buf, "=");
+	if (parts == NULL)
+	{
+		*failed = TRUE;
+		return NULL;
+	}
+	if (parts[1] == NULL)
+	{
+		freeSplit(parts);
+		return NULL;
+	}
+
+	if (parts[1][0] == '$')
+		bytes = strlen(parts[0]) + 16;
+	else if (isNumeric(parts[1]))
+		bytes = strlen(parts[0]) + strlen(parts[1]) + 2;
+	else
+		bytes = strlen(parts[0]) + strlen(parts[1]) + 4;
+
+	formatted = malloc(bytes);
+	if (formatted == NULL)
+		*failed = TRUE;
+	else if (parts[1][0] == '$')
+		snprintf(formatted, bytes, "%s=%ld", parts[0], (long)hex2dec(parts[1]));
+	else if (isNumeric(parts[1]))
+		snprintf(formatted, bytes, "%s=%s", parts[0], parts[1]);
+	else
+		snprintf(formatted, bytes, "%s=\"%s\"", parts[0], parts[1]);
+
+	freeSplit(parts);
+	return formatted;
 }
 
 static BOOL appendArg(char *result, int resultSize, const char *arg)
@@ -667,83 +746,64 @@ static BOOL appendArg(char *result, int resultSize, const char *arg)
 	return TRUE;
 }
 
-void prepareWHDExecution(char *infoFile, char *result, int resultSize)
+BOOL prepareWHDExecution(char *infoFile, char *result, int resultSize)
 {
-	char *tooltypes = AllocVec(sizeof(char) * 1024, MEMF_CLEAR);
+	char *tooltypes;
 	char **table;
+	char **row;
+	BOOL prepared = TRUE;
 
 	if (result != NULL && resultSize > 0)
 		result[0] = '\0';
-	if (tooltypes == NULL || result == NULL || resultSize < 8)
+	if (result == NULL || resultSize < 8)
+		return FALSE;
+
+	tooltypes = AllocVec(sizeof(char) * 1024, MEMF_CLEAR);
+	if (tooltypes == NULL)
+		return FALSE;
+	if (!getIconTooltypes(infoFile, tooltypes, 1024))
 	{
 		FreeVec(tooltypes);
-		return;
+		return FALSE;
 	}
 
-	getIconTooltypes(infoFile, tooltypes);
 	strcpy(result, "whdload");
 	table = my_split(tooltypes, "\n");
-	if (table != NULL)
+	FreeVec(tooltypes);
+	if (table == NULL)
 	{
-		char **row;
-
-		for (row = table; *row != NULL; ++row)
-		{
-			char *buf = *row;
-			char *arg = buf;
-			char *formatted = NULL;
-			char **tmpTbl = NULL;
-
-			if (buf[0] == ' ') continue;
-			if (buf[0] == '(') continue;
-			if (buf[0] == '*') continue;
-			if (buf[0] == ';') continue;
-			if (buf[0] == '\0') continue;
-			if (buf[0] == -69) continue; // »
-			if (buf[0] == -85) continue; // «
-			if (buf[0] == 34) continue; // \"
-			if (buf[0] == '.') continue;
-			if (buf[0] == '=') continue;
-			if (buf[0] == '#') continue;
-			if (buf[0] == '!') continue;
-
-			tmpTbl = my_split(buf, "=");
-			if (tmpTbl != NULL && tmpTbl[1] != NULL)
-			{
-				size_t bytes;
-
-				if (tmpTbl[1][0] == '$')
-				{
-					bytes = strlen(tmpTbl[0]) + 16;
-					formatted = malloc(bytes);
-					if (formatted != NULL)
-						snprintf(formatted, bytes, "%s=%ld", tmpTbl[0], (long)hex2dec(tmpTbl[1]));
-				}
-				else if (isNumeric(tmpTbl[1]))
-				{
-					bytes = strlen(tmpTbl[0]) + strlen(tmpTbl[1]) + 2;
-					formatted = malloc(bytes);
-					if (formatted != NULL)
-						snprintf(formatted, bytes, "%s=%s", tmpTbl[0], tmpTbl[1]);
-				}
-				else
-				{
-					bytes = strlen(tmpTbl[0]) + strlen(tmpTbl[1]) + 4;
-					formatted = malloc(bytes);
-					if (formatted != NULL)
-						snprintf(formatted, bytes, "%s=\"%s\"", tmpTbl[0], tmpTbl[1]);
-				}
-				if (formatted != NULL)
-					arg = formatted;
-			}
-			freeSplit(tmpTbl);
-			appendArg(result, resultSize, arg);
-			free(formatted);
-		}
-		freeSplit(table);
+		result[0] = '\0';
+		return FALSE;
 	}
 
-	FreeVec(tooltypes);
+	for (row = table; *row != NULL; ++row)
+	{
+		BOOL formatFailed = FALSE;
+		char *formatted = NULL;
+		const char *arg;
+
+		if (tooltypeIgnored(*row))
+			continue;
+		formatted = formatTooltype(*row, &formatFailed);
+		arg = formatted != NULL ? formatted : *row;
+		if (formatFailed || !appendArg(result, resultSize, arg))
+			prepared = FALSE;
+		free(formatted);
+		if (!prepared)
+			break;
+	}
+
+	freeSplit(table);
+	if (!prepared)
+		result[0] = '\0';
+	return prepared;
+}
+
+BOOL executePreparedWhdload(char *infoFile, char *command, int commandSize)
+{
+	if (!prepareWHDExecution(infoFile, command, commandSize))
+		return FALSE;
+	return Execute(command, 0, 0) != 0;
 }
 
 void getIGameDataInfo(char *igameDataPath, slavesList *node)
@@ -806,8 +866,7 @@ void loadGenresFromFile(void)
 		char *line = malloc(lineSize * sizeof(char));
 		while (FGets(fpgenres, line, lineSize) != NULL)
 		{
-			if (line[0] != '\0' && line[strlen(line) - 1] == '\n')
-				line[strlen(line) - 1] = '\0';
+			stripTrailingNewline(line);
 			if (!isStringEmpty(line))
 			{
 				addGenreInList(line);

@@ -26,6 +26,7 @@
 char *strcasestr(const char *, const char *);
 char* strdup(const char *);
 void string_to_lower(char *);
+void stripTrailingNewline(char *);
 char** my_split(char *, char *);
 char **str_split(char *, const char);
 int get_delimiter_position(const char *);

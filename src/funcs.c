@@ -212,8 +212,7 @@ igame_settings *load_settings(const char* filename)
 				if (FGets(fpsettings, file_line, buffer_size) == NULL)
 					break;
 
-				if (file_line[0] != '\0' && file_line[strlen(file_line) - 1] == '\n')
-					file_line[strlen(file_line) - 1] = '\0';
+				stripTrailingNewline(file_line);
 				if (strlen(file_line) == 0)
 					continue;
 
@@ -259,6 +258,13 @@ igame_settings *load_settings(const char* filename)
 
 	return current_settings;
 }
+
+#ifdef IGAME_HOST_TEST
+igame_settings *igameHostLoadSettings(const char *filename)
+{
+	return load_settings(filename);
+}
+#endif
 
 static void load_repos(const char* filename)
 {
@@ -528,7 +534,12 @@ static void launchSlave(slavesList *node)
 #if defined(__morphos__)
 						snprintf(exec, execSize, "open %s", buf);
 #else
-						prepareWHDExecution(infoPath, exec, execSize);
+						if (!prepareWHDExecution(infoPath, exec, execSize))
+						{
+							msg_box((const char*)GetMBString(MSG_ErrorExecutingWhdload));
+							FreeVec(exec);
+							break;
+						}
 #endif
 						// Update statistics info
 						node->last_played = 1;
@@ -538,8 +549,7 @@ static void launchSlave(slavesList *node)
 						if (!current_settings->save_stats_on_exit)
 							save_list();
 
-						int success = Execute(exec, 0, 0);
-						if (success == 0)
+						if (Execute(exec, 0, 0) == 0)
 							msg_box((const char*)GetMBString(MSG_ErrorExecutingWhdload));
 
 						FreeVec(exec);
@@ -1389,9 +1399,16 @@ void updateToolTypesText(const char *buf)
 				free(cut);
 			}
 		}
-		getIconTooltypes(pathBuffer, tooltypesBuffer);
-		set(app->TX_PropertiesTooltypes, MUIA_Disabled, FALSE);
-		set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, tooltypesBuffer);
+		if (!getIconTooltypes(pathBuffer, tooltypesBuffer, 1024))
+		{
+			set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, "");
+			set(app->TX_PropertiesTooltypes, MUIA_Disabled, TRUE);
+		}
+		else
+		{
+			set(app->TX_PropertiesTooltypes, MUIA_Disabled, FALSE);
+			set(app->TX_PropertiesTooltypes, MUIA_TextEditor_Contents, tooltypesBuffer);
+		}
 	}
 	else
 	{

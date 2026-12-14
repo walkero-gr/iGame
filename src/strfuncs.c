@@ -100,6 +100,17 @@ void string_to_lower(char *text)
 		text[i] = tolower(text[i]);
 }
 
+void stripTrailingNewline(char *line)
+{
+	size_t length;
+
+	if (line == NULL || line[0] == '\0')
+		return;
+	length = strlen(line);
+	if (line[length - 1] == '\n')
+		line[length - 1] = '\0';
+}
+
 
 /*
  * Splits a string using spl
