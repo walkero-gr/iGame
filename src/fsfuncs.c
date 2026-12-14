@@ -592,6 +592,12 @@ void setIconTooltypes(char *path, char *tooltypes)
 			// Get the number of the new tooltypes
 			char **table = my_split(tooltypes, "\n");
 			BOOL isLastLineEmpty = FALSE;
+			if (table == NULL)
+			{
+				FreeVec(buf);
+				FreeDiskObject(diskObj);
+				return;
+			}
 
 			for (table; (buf = *table); ++table) // cppcheck-suppress redundantInitialization
 			{
@@ -612,6 +618,12 @@ void setIconTooltypes(char *path, char *tooltypes)
 			{
 				char **table2 = my_split(tooltypes, "\n");
 				int table2Cnt = 0;
+				if (table2 == NULL)
+				{
+					FreeVec(newToolTypes);
+					FreeDiskObject(diskObj);
+					return;
+				}
 				for (table2; (buf = *table2); ++table2) // cppcheck-suppress redundantInitialization
 				{
 					newToolTypes[table2Cnt] = buf;

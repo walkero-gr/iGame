@@ -1,6 +1,5 @@
 char *executable_name;
 int ParentDir() { return 0; }
-int NameFromLock() { return 0; }
 int MUI_AllocAslRequest() { return 0; }
 int MUI_AslRequestTags() { return 0; }
 int MUI_FreeAslRequest() { return 0; }
@@ -27,4 +26,3 @@ int setSlavesListBuffer() { return 0; }
 int getSlavesListBuffer() { return 0; }
 int emptySlavesList() { return 0; }
 int emptyGenresList() { return 0; }
-int EasyRequest() { return 0; }

@@ -1,6 +1,7 @@
 ## iGame VERSION_TAG - [RELEASE_DATE]
 ### Fixed
 - A tooltype list that does not fit, or a WHDLoad argument that does not fit, is not launched. The collected tooltypes stay inside their buffer, and a failed append clears the command
+- Splitting a tooltype list no longer uses a fixed 256-token table or a 4096-byte token buffer. A failed allocation returns no list, and the icon update does not follow that null list
 - The status line uses the C library snprintf, so the game count is not printed from the high 16 bits of a 32-bit number
 - A WHDLoad tooltype is formatted into its own buffer. A hex value uses %ld, a quoted value no longer writes past the split token, and the unused tooltype buffer is not allocated
 - A settings line that does not end with a newline keeps its last character

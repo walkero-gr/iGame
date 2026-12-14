@@ -112,50 +112,84 @@ void stripTrailingNewline(char *line)
 }
 
 
+static char *copyToken(const char *start, size_t length)
+{
+	char *token = malloc(length + 1);
+	if (token == NULL)
+		return NULL;
+	memcpy(token, start, length);
+	token[length] = '\0';
+	return token;
+}
+
+static void freeSplitTokens(char **table, size_t count)
+{
+	size_t index;
+
+	for (index = 0; index < count; index++)
+		free(table[index]);
+	free(table);
+}
+
 /*
- * Splits a string using spl
+ * Splits a string using spl. Returns a NULL-terminated list, or NULL when
+ * the input or an allocation is unusable. The caller frees every token.
  */
 char** my_split(char* str, char* spl)
 {
-	char **ret, *buffer[256], buf[4096];
-	int i;
+	char **ret;
+	const char *cursor;
+	size_t count;
+	size_t index;
+	size_t spl_len;
 
-	if (!spl)
+	if (str == NULL)
+		return NULL;
+	if (spl == NULL || spl[0] == '\0')
 	{
-		ret = (char **)malloc(2 * sizeof(char *));
-		ret[0] = (char *)strdup(str);
+		ret = malloc(2 * sizeof(char *));
+		if (ret == NULL)
+			return NULL;
+		ret[0] = strdup(str);
+		if (ret[0] == NULL)
+		{
+			free(ret);
+			return NULL;
+		}
 		ret[1] = NULL;
-		return (ret);
+		return ret;
 	}
 
-	int count = 0;
-
-	char* fptr = str;
-	const int spl_len = strlen(spl);
-	char* sptr = strstr(fptr, spl);
-	while (sptr)
+	spl_len = strlen(spl);
+	count = 1;
+	cursor = str;
+	while ((cursor = strstr(cursor, spl)) != NULL)
 	{
-		i = sptr - fptr;
-		memcpy(buf, fptr, i);
-		buf[i] = '\0';
-		buffer[count++] = (char *)strdup(buf);
-		fptr = sptr + spl_len;
-		sptr = strstr(fptr, spl);
+		if (count == (size_t)-1)
+			return NULL;
+		count++;
+		cursor += spl_len;
 	}
-	sptr = strchr(fptr, '\0');
-	i = sptr - fptr;
-	memcpy(buf, fptr, i);
-	buf[i] = '\0';
-	buffer[count++] = (char *)strdup(buf);
 
-	ret = (char **)malloc((count + 1) * sizeof(char *));
+	ret = malloc((count + 1) * sizeof(char *));
+	if (ret == NULL)
+		return NULL;
 
-	for (i = 0; i < count; i++)
+	cursor = str;
+	for (index = 0; index < count; index++)
 	{
-		ret[i] = buffer[i];
+		const char *next = strstr(cursor, spl);
+		size_t length = next != NULL ? (size_t)(next - cursor) : strlen(cursor);
+
+		ret[index] = copyToken(cursor, length);
+		if (ret[index] == NULL)
+		{
+			freeSplitTokens(ret, index);
+			return NULL;
+		}
+		cursor = next != NULL ? next + spl_len : cursor + length;
 	}
 	ret[count] = NULL;
-
 	return ret;
 }
 

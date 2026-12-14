@@ -571,6 +571,13 @@ static void launchSlave(slavesList *node)
 	FreeVec(buf);
 }
 
+#ifdef IGAME_HOST_TEST
+void igameHostLaunchSlave(slavesList *node)
+{
+	launchSlave(node);
+}
+#endif
+
 static void launchFromWB(slavesList *node)
 {
 	int bufSize = sizeof(char) * MAX_PATH_SIZE;
