@@ -174,153 +174,203 @@ BOOL get_filename(const char *title, const char *positive_text, const BOOL save_
 	return result;
 }
 
-void slavesListLoadFromCSV(char *filename)
+/* Copy a CSV field into dst, stripping surrounding quotes if present.
+   Replicates substring(src,1,-2) inline: no heap allocation needed. */
+static void parse_field(char *dst, const char *src, int dst_size)
 {
-	int lineBufSize = sizeof(char) * 512;
-
-	if (check_path_exists(filename))
+	if (src[0] == '"')
 	{
-		FILE *fpgames = fopen(filename, "r");
-		if (fpgames)
-		{
-			char *lineBuf = AllocVec(lineBufSize, MEMF_CLEAR);
-			char *buf = AllocVec(sizeof(char) * MAX_PATH_SIZE, MEMF_CLEAR);
-			if((buf == NULL) || (lineBuf == NULL))
-			{
-				msg_box((const char*)GetMBString(MSG_NotEnoughMemory));
-				fclose(fpgames);
-				return;
-			}
-
-			while (fgets(lineBuf, lineBufSize, fpgames) != NULL)
-			{
-				slavesList *node = malloc(sizeof(slavesList));
-				if(node == NULL)
-				{
-					msg_box((const char*)GetMBString(MSG_NotEnoughMemory));
-					return;
-				}
-
-				buf = strtok(lineBuf, ";");
-				node->instance = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->title[0] = '\0';
-				sprintf(node->title, "%s", buf);
-				if (strcasestr(buf, "\""))
-				{
-					sprintf(node->title,"%s", substring(buf, 1, -2));
-				}
-
-				buf = strtok(NULL, ";");
-				node->genre[0] = '\0';
-				sprintf(node->genre, "%s", buf);
-				if (strcasestr(buf, "\""))
-				{
-					sprintf(node->genre,"%s", substring(buf, 1, -2));
-				}
-				if(isStringEmpty(node->genre))
-				{
-					sprintf(node->genre,"Unknown");
-				}
-				addGenreInList(node->genre);
-
-				buf = strtok(NULL, ";");
-				node->path[0] = '\0';
-				sprintf(node->path, "%s", buf);
-				if (strcasestr(buf, "\""))
-				{
-					sprintf(node->path, "%s", substring(buf, 1, -2));
-				}
-
-				buf = strtok(NULL, ";");
-				node->favourite = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->times_played = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->last_played = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->hidden = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->deleted = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->user_title[0] = '\0';
-				if (buf)
-				{
-					sprintf(node->user_title, "%s", buf);
-					if (strcasestr(buf, "\""))
-					{
-						sprintf(node->user_title, "%s", substring(buf, 1, -2));
-					}
-				}
-
-				buf = strtok(NULL, ";");
-				node->year = 0;
-				if (buf)
-					node->year = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->players = 0;
-				if (buf)
-					node->players = atoi(buf);
-
-				buf = strtok(NULL, ";");
-				node->chipset[0] = '\0';
-				if (strncmp(buf, "\n", sizeof(char)))
-				{
-					sprintf(node->chipset, "%s", buf);
-				}
-				if (strcasestr(buf, "\""))
-				{
-					sprintf(node->chipset, "%s", substring(buf, 1, -2));
-				}
-				addChipsetInList(node->chipset);
-
-				slavesListAddTail(node);
-			}
-			fclose(fpgames);
-			FreeVec(lineBuf);
-		}
+		int len = strlen(src);
+		int max_copy = (len > 1) ? (len - 1) : 1;
+		if (max_copy > dst_size)
+			max_copy = dst_size;
+		strlcpy(dst, src + 1, max_copy);
 	}
+	else
+		strlcpy(dst, src, dst_size);
 }
 
-void slavesListSaveToCSV(const char *filename)
+void slavesListLoadFromCSV(char *filename)
 {
-	char csvFilename[32];
-	set(app->TX_Status, MUIA_Text_Contents, (const char*)GetMBString(MSG_SavingGamelist));
-
-	strcpy(csvFilename, (CONST_STRPTR)filename);
-	strcat(csvFilename, ".csv");
-
-	FILE *fpgames = fopen(csvFilename, "w");
+	FILE *fpgames = fopen(filename, "r");
 	if (!fpgames)
+		return;
+
+	char *lineBuf = malloc(512);
+	if (lineBuf == NULL)
 	{
-		msg_box((const char*)GetMBString(MSG_FailedOpeningGameslist));
+		msg_box((const char*)GetMBString(MSG_NotEnoughMemory));
+		fclose(fpgames);
 		return;
 	}
 
-	slavesList *currPtr = getSlavesListHead();
+	char *buf;
+	while (fgets(lineBuf, 512, fpgames) != NULL)
+	{
+		slavesList *node = malloc(sizeof(slavesList));
+		if (node == NULL)
+		{
+			msg_box((const char*)GetMBString(MSG_NotEnoughMemory));
+			free(lineBuf);
+			fclose(fpgames);
+			return;
+		}
 
+		buf = strtok(lineBuf, ";");
+		node->instance = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		parse_field(node->title, buf, sizeof(node->title));
+
+		buf = strtok(NULL, ";");
+		parse_field(node->genre, buf, sizeof(node->genre));
+		if (isStringEmpty(node->genre))
+			strlcpy(node->genre, "Unknown", sizeof(node->genre));
+		addGenreInList(node->genre);
+
+		buf = strtok(NULL, ";");
+		parse_field(node->path, buf, sizeof(node->path));
+
+		buf = strtok(NULL, ";");
+		node->favourite = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->times_played = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->last_played = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->hidden = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->deleted = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->user_title[0] = '\0';
+		if (buf)
+			parse_field(node->user_title, buf, sizeof(node->user_title));
+
+		buf = strtok(NULL, ";");
+		node->year = 0;
+		if (buf)
+			node->year = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->players = 0;
+		if (buf)
+			node->players = atoi(buf);
+
+		buf = strtok(NULL, ";");
+		node->chipset[0] = '\0';
+		if (buf && buf[0] != '\n')
+			parse_field(node->chipset, buf, sizeof(node->chipset));
+		addChipsetInList(node->chipset);
+
+		slavesListAddTail(node);
+	}
+	fclose(fpgames);
+	free(lineBuf);
+}
+
+/* Write a decimal integer into buf without format-string parsing overhead */
+static char *csv_append_int(char *p, int val)
+{
+	char tmp[12];
+	int len = 0;
+	if (val < 0) { *p++ = '-'; val = -val; }
+	if (val == 0) { *p++ = '0'; return p; }
+	while (val > 0) { tmp[len++] = '0' + (val % 10); val /= 10; }
+	while (len > 0) *p++ = tmp[--len];
+	return p;
+}
+
+/* Copy a string into buf without format-string parsing overhead */
+static char *csv_append_str(char *p, const char *s)
+{
+	while (*s) *p++ = *s++;
+	return p;
+}
+
+BOOL deleteFile(const char *path)
+{
+#ifdef __amigaos4__
+	return Delete((CONST_STRPTR)path) ? TRUE : FALSE;
+#else
+	return DeleteFile((CONST_STRPTR)path) ? TRUE : FALSE;
+#endif
+}
+
+/* Puts a file that was written completely in place of another, so a failed write never leaves half a file */
+BOOL replaceFile(const char *tmpPath, const char *path)
+{
+	if (check_path_exists((char *)path) && !deleteFile(path))
+		return FALSE;
+
+	return Rename((CONST_STRPTR)tmpPath, (CONST_STRPTR)path) ? TRUE : FALSE;
+}
+
+/* The list is written to a temporary file first, so the previous one stays safe if the writing fails */
+BOOL slavesListSaveToCSV(const char *filename)
+{
+	set(app->TX_Status, MUIA_Text_Contents, (const char*)GetMBString(MSG_SavingGamelist));
+
+	char tmpFilename[MAX_PATH_SIZE];
+	snprintf(tmpFilename, sizeof(tmpFilename), "%s.tmp", filename);
+
+	FILE *fpgames = fopen(tmpFilename, "w");
+	if (!fpgames)
+	{
+		msg_box((const char*)GetMBString(MSG_FailedOpeningGameslist));
+		return FALSE;
+	}
+
+	/* Larger write buffer reduces AmigaDOS Write() calls (each is a message-passing round trip) */
+	char *iobuf = malloc(4096);
+	if (iobuf)
+		setvbuf(fpgames, iobuf, _IOFBF, 4096);
+
+	/* Line buffer sized for worst-case field lengths:
+	   title(128) + user_title(128) + path(256) + genre(32) + chipset(16)
+	   + 8 int fields (up to 11 digits each) + quotes/semicolons/newline */
+	char line[700];
+	slavesList *currPtr = getSlavesListHead();
 	while (currPtr != NULL)
 	{
-		fprintf(
-			fpgames,
-			"%d;\"%s\";\"%s\";\"%s\";%d;%d;%d;%d;%d;\"%s\";%d;%d;\"%s\";\n",
-			currPtr->instance, currPtr->title,
-			currPtr->genre, currPtr->path, currPtr->favourite,
-			currPtr->times_played, currPtr->last_played, currPtr->hidden,
-			currPtr->deleted, currPtr->user_title,
-			currPtr->year, currPtr->players, currPtr->chipset
-		);
+		char *p = line;
+		p = csv_append_int(p, currPtr->instance);                           *p++ = ';';
+		*p++ = '"'; p = csv_append_str(p, currPtr->title);      *p++ = '"'; *p++ = ';';
+		*p++ = '"'; p = csv_append_str(p, currPtr->genre);      *p++ = '"'; *p++ = ';';
+		*p++ = '"'; p = csv_append_str(p, currPtr->path);       *p++ = '"'; *p++ = ';';
+		p = csv_append_int(p, currPtr->favourite);                          *p++ = ';';
+		p = csv_append_int(p, currPtr->times_played);                       *p++ = ';';
+		p = csv_append_int(p, currPtr->last_played);                        *p++ = ';';
+		p = csv_append_int(p, currPtr->hidden);                             *p++ = ';';
+		p = csv_append_int(p, currPtr->deleted);                            *p++ = ';';
+		*p++ = '"'; p = csv_append_str(p, currPtr->user_title); *p++ = '"'; *p++ = ';';
+		p = csv_append_int(p, currPtr->year);                               *p++ = ';';
+		p = csv_append_int(p, currPtr->players);                            *p++ = ';';
+		*p++ = '"'; p = csv_append_str(p, currPtr->chipset);    *p++ = '"'; *p++ = ';';
+		*p++ = '\n';
+		fwrite(line, 1, p - line, fpgames);
 		currPtr = currPtr->next;
 	}
 
-	fclose(fpgames);
+	BOOL saved = !ferror(fpgames);
+	if (fclose(fpgames) != 0)
+		saved = FALSE;
+	free(iobuf);
+
+	if (saved)
+		saved = replaceFile(tmpFilename, filename);
+
+	if (!saved)
+	{
+		deleteFile(tmpFilename);
+		msg_box((const char*)GetMBString(MSG_ERR_SaveFile));
+	}
+
+	return saved;
 }
 
 /*
@@ -678,59 +728,42 @@ void getIGameDataInfo(char *igameDataPath, slavesList *node)
 	{
 		int lineSize = 64;
 		char *line = malloc(lineSize * sizeof(char));
-		while (FGets(fpigamedata, line, lineSize) != NULL)
+		while (FGets(fpigamedata, line, lineSize))
 		{
-			char **tokens = str_split(line, '=');
-			if (tokens)
+			char *key = strtok(line, "=");
+			char *value = strtok(NULL, "\n");
+
+			if (key && value && strlen(value) > 0)
 			{
-				if (tokens[1] != NULL)
+				if(current_settings->useIgameDataTitle && !strcmp(key, "title"))
 				{
-					int tokenValueLen = strlen(tokens[1]);
-					if (tokens[1][tokenValueLen - 1] == '\n')
-					{
-						tokens[1][tokenValueLen - 1] = '\0';
-					}
-					else
-					{
-						tokens[1][tokenValueLen] = '\0';
-					}
-
-					if(current_settings->useIgameDataTitle && !strcmp(tokens[0], "title"))
-					{
-						strncpy(node->title, tokens[1], MAX_SLAVE_TITLE_SIZE);
-					}
-
-					if(!strcmp(tokens[0], "chipset"))
-					{
-						strncpy(node->chipset, tokens[1], MAX_CHIPSET_SIZE);
-					}
-
-					if(!strcmp(tokens[0], "genre"))
-					{
-						strncpy(node->genre, tokens[1], MAX_GENRE_NAME_SIZE);
-					}
-
-					if(!strcmp(tokens[0], "year") && isNumeric(tokens[1]))
-					{
-						node->year=atoi(tokens[1]);
-					}
-
-					if(!strcmp(tokens[0], "players") && isNumeric(tokens[1]))
-					{
-						node->players=atoi(tokens[1]);
-					}
-
-					if(!strcmp(tokens[0], "exe") && !isStringEmpty(tokens[1]) && !strcasestr(tokens[1], ".slave"))
-					{
-						strncpy(node->path, tokens[1], MAX_PATH_SIZE);
-					}
+					strncpy(node->title, value, MAX_SLAVE_TITLE_SIZE);
 				}
-				int i;
-				for (i = 0; *(tokens + i); i++)
+
+				if(!strcmp(key, "chipset"))
 				{
-					free(*(tokens + i));
+					strncpy(node->chipset, value, MAX_CHIPSET_SIZE);
 				}
-				free(tokens);
+
+				if(!strcmp(key, "genre"))
+				{
+					strncpy(node->genre, value, MAX_GENRE_NAME_SIZE);
+				}
+
+				if(!strcmp(key, "year") && isNumeric(value))
+				{
+					node->year=atoi(value);
+				}
+
+				if(!strcmp(key, "players") && isNumeric(value))
+				{
+					node->players=atoi(value);
+				}
+
+				if(!strcmp(key, "exe") && !isStringEmpty(value) && !strcasestr(value, ".slave"))
+				{
+					strncpy(node->path, value, MAX_PATH_SIZE);
+				}
 			}
 		}
 

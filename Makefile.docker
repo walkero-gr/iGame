@@ -55,8 +55,8 @@ ifneq (,$(filter 000 030 040 060,$(CPU)))
 INCLUDES += -I$(NDK32_INC) -I$(MUI50_INC)
 endif
 ifneq (,$(filter OS4,$(CPU)))
-INCLUDES += -I$(AOS4_SDK_INC) -I$(MUI50_INC) \
-	-I$(AOS4_SDK_INC)/../../local/common/include
+INCLUDES += -I$(SDK_PATH)/Include/include_h -I$(MUI50_INC) \
+	-I$(SDK_PATH)/local/common/include
 endif
 ifneq (,$(filter MOS,$(CPU)))
 INCLUDES += -I$(NDK_INC) -I$(MUI50_INC)
@@ -80,6 +80,10 @@ endif
 
 ifeq ($(DEBUG), 1)
 CFLAGS += -g -hunkdebug
+endif
+
+ifeq ($(BENCH), 1)
+CFLAGS += -DBENCH
 endif
 
 ##########################################################################
@@ -110,7 +114,8 @@ igame_OBJS	= src/funcs_$(CPU).o src/iGameGUI_$(CPU).o \
 	src/iGameMain_$(CPU).o src/strfuncs_$(CPU).o src/fsfuncs_$(CPU).o \
 	src/slavesList_$(CPU).o src/genresList_$(CPU).o \
 	src/chipsetList_$(CPU).o src/WinInfo_$(CPU).o src/WinProps_$(CPU).o \
-	src/WinAbout_$(CPU).o
+	src/WinAbout_$(CPU).o src/collections_$(CPU).o src/migrate_$(CPU).o \
+	src/WinCollections_$(CPU).o src/WinSettings_$(CPU).o
 
 ##########################################################################
 # Rule for building
@@ -144,7 +149,7 @@ src/funcs_$(CPU).o: src/funcs.c src/iGame_strings.h src/strfuncs.h \
 
 src/iGameGUI_$(CPU).o: src/iGameGUI.c src/iGameGUI.h src/iGame_strings.h \
 	src/fsfuncs.h src/iGameExtern.h src/version.h src/WinInfo.h \
-	src/WinProps.h src/WinAbout.h
+	src/WinProps.h src/WinAbout.h src/WinCollections.h src/WinSettings.h
 
 src/iGameMain_$(CPU).o: src/iGameMain.c src/iGameExtern.h
 
@@ -169,6 +174,18 @@ src/WinProps_$(CPU).o: src/WinProps.c src/WinProps.h src/iGameExtern.h \
 
 src/WinAbout_$(CPU).o: src/WinAbout.c src/WinAbout.h src/iGameExtern.h \
 	src/iGameGUI.h src/iGame_strings.h src/strfuncs.h
+
+src/WinCollections_$(CPU).o: src/WinCollections.c src/WinCollections.h \
+	src/iGameExtern.h src/iGameGUI.h src/iGame_strings.h src/collections.h
+
+src/WinSettings_$(CPU).o: src/WinSettings.c src/WinSettings.h \
+	src/iGameExtern.h src/iGameGUI.h src/iGame_strings.h src/funcs.h \
+	src/strfuncs.h
+
+src/collections_$(CPU).o: src/collections.c src/collections.h
+
+src/migrate_$(CPU).o: src/migrate.c src/migrate.h src/iGameExtern.h \
+	src/collections.h src/fsfuncs.h
 
 ##########################################################################
 # generic rules

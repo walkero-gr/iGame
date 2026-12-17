@@ -1,4 +1,39 @@
 ## iGame VERSION_TAG - [RELEASE_DATE]
+
+### Added
+
+- Added the collections, where users can have multiple differenet lists in one
+  installation of iGame and switching between them from the menu.
+- Added options in settings to hide the Players or the Year columns in the main
+  items list
+
+### Changed
+
+- Moved the "Scan repository" under the new Collections menu and renamed to
+  "Scan collection"
+- Refactored the settings window
+- When the "Hide side panel" is enabled or disabled from settings, this is now applied
+  as soon as the Save or Use button is clicked, without the need to restart iGame
+- When the "No GuiGfx" is enabled or disabled from settings, this is now applied
+  as soon as the Save or Use button is clicked, without the need to restart iGame
+- The Width and Height options in settings are disabled when "No GuiGfx" is enabled
+- Changed the "Game" menu to "Selection"
+- Changed the "Open game folder" to "Open drawer"
+
+### Fixed
+
+- Reduced memory leaks
+- Fixed a crash when the chipset list had more than fifteen items
+- Reduced the number of main list redraws
+
+## iGame 2.6.1 - [2026-05-03]
+### Fixed
+- Fixed the screenshots being visible for the selected entry on MorphOS (#255)
+- Fixed duplicate records in list when the repository was scanned repeatedly, and the igame.data files were used. This was surfaced only on MorphOS, but could be a potential problem on other systems as well (#265)
+- Fixed a few memory leaks
+- Code optimisations to speed up the gamelist load and save, as well as the folder scanning
+
+## iGame 2.6.0 - [2025-06-14]
 ### Added
 - By changing the Genre select box to a PopupString, it is now possible to edit the Genre title and create new ones, which will be added to the Genre lists
 - Added Portuguese language

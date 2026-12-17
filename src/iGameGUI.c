@@ -51,6 +51,7 @@
 
 /* ANSI C */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef CPU_VERS
@@ -68,10 +69,11 @@
 #include "iGameGUI.h"
 #include "WinInfo.h"
 #include "WinProps.h"
+#include "WinCollections.h"
+#include "WinSettings.h"
 #include "WinAbout.h"
 
 extern igame_settings *current_settings;
-extern blockGuiGfx;
 
 #ifndef __morphos__
 static void translateMenu(struct NewMenu *);
@@ -92,7 +94,6 @@ static void flagMenuItem(struct NewMenu *, APTR, UWORD);
 static struct NewMenu MenuMainWin[] =
 {
 	{ NM_TITLE, STR_ID(MSG_MNlabel2Actions)							, 0 ,0 ,0			,(APTR)MENU_ACTIONS },
-	{ NM_ITEM ,  STR_ID(MSG_MNlabelScan)							,"R",0 ,0			,(APTR)MENU_SCAN },
 	{ NM_ITEM ,  STR_ID(MSG_MNMainAddnonWHDLoadgame)				,"A",0 ,0			,(APTR)MENU_ADDGAME },
 	{ NM_ITEM ,  STR_ID(MSG_MNMainMenuShowHidehiddenentries)		, 0 ,TICK ,0		,(APTR)MENU_SHOWHIDDEN },
 	{ NM_ITEM ,  NM_BARLABEL										, 0 ,0 ,0			,(APTR)0 },
@@ -105,10 +106,13 @@ static struct NewMenu MenuMainWin[] =
 	{ NM_ITEM ,  STR_ID(MSG_MNMainIformation)						,"I",0 ,0			,(APTR)MENU_ITEMINFO },
 	{ NM_ITEM ,  STR_ID(MSG_MNMainOpenCurrentDir)					,"D",0 ,0			,(APTR)MENU_GAMEFOLDER },
 
+	{ NM_TITLE, STR_ID(MSG_MNlabelCollections)						, 0 ,0 ,0			,(APTR)MENU_COLLECTIONS },
+	{ NM_ITEM ,  STR_ID(MSG_MNCollectionsSetup)						, 0 ,0 ,0			,(APTR)MENU_COLLECTIONS_SETUP },
+	{ NM_ITEM ,  STR_ID(MSG_MNlabelScan)							,"R",0 ,0			,(APTR)MENU_SCAN },
+	{ NM_ITEM ,  NM_BARLABEL										, 0 ,0 ,0			,(APTR)0 },
+
 	{ NM_TITLE, STR_ID(MSG_MNMainPreferences)						, 0 ,0 ,0			,(APTR)MENU_PREFERENCES },
 	{ NM_ITEM ,  STR_ID(MSG_MNMainiGameSettings)					, 0 ,0 ,0			,(APTR)MENU_SETTINGS },
-	{ NM_ITEM ,  STR_ID(MSG_MNlabel2GameRepositories)				, 0 ,0 ,0			,(APTR)MENU_REPOSITORIES },
-	{ NM_ITEM ,  NM_BARLABEL										, 0 ,0 ,0			,(APTR)0 },
 	{ NM_ITEM ,  STR_ID(MSG_MNMainMUISettings)						, 0 ,0 ,0			,(APTR)MENU_MUISETTINGS },
 
 	{ NM_END,NULL,0,0,0,NULL }
@@ -182,62 +186,61 @@ MakeStaticHook(DestructLI_TextHook, DestructLI_TextFunc);
 
 HOOKPROTONHNO(CompareLI_TextFunc, LONG, struct NList_CompareMessage *ncm)
 {
-	struct Listentry *entry1 = (struct Listentry *) ncm->entry1;
-	struct Listentry *entry2 = (struct Listentry *) ncm->entry2;
-	LONG column = ncm->sort_type & MUIV_NList_TitleMark_ColMask;
-	LONG result = 0;
+	const struct Listentry *e1 = (const struct Listentry *)ncm->entry1;
+	const struct Listentry *e2 = (const struct Listentry *)ncm->entry2;
+	const LONG sort_type = ncm->sort_type;
+	LONG result;
 
-	if(ncm->sort_type == (LONG)MUIV_NList_SortType_None)
-	{
-		result = (LONG) strcmp(entry1->title, entry2->title);
-		return result;
-	}
+	if (sort_type == (LONG)MUIV_NList_SortType_None)
+		return (LONG)strcmp(e1->title, e2->title);
 
-	if (column == 0)
+	switch (sort_type & MUIV_NList_TitleMark_ColMask)
 	{
-		if (ncm->sort_type & MUIV_NList_TitleMark_TypeMask)
-			result = (LONG) strcmp(entry2->title, entry1->title);
-		else
-			result = (LONG) strcmp(entry1->title, entry2->title);
-	}
-	else if (column == 1)
-	{
-		if (ncm->sort_type & MUIV_NList_TitleMark_TypeMask)
-			result = (LONG) strcmp(entry2->year, entry1->year);
-		else
-			result = (LONG) strcmp(entry1->year, entry2->year);
-	}
-	else if (column == 2)
-	{
-		if (ncm->sort_type & MUIV_NList_TitleMark_TypeMask)
-			result = (LONG) strcmp(entry2->players, entry1->players);
-		else
-			result = (LONG) strcmp(entry1->players, entry2->players);
+		case 1:  result = atoi(e1->year)    - atoi(e2->year);    break;
+		case 2:  result = atoi(e1->players) - atoi(e2->players); break;
+		default: result = (LONG)strcmp(e1->title,   e2->title);   break;
 	}
 
-//   if      (col1 == 0)
-//   { if (ncm->sort_type & MUIV_NList_TitleMark_TypeMask)
-//       result = entry2->num - entry1->num;
-//     else
-//       result = entry1->num - entry2->num;
-//   }
-//   else if (col1 == 1)
-//   { if (ncm->sort_type & MUIV_NList_TitleMark_TypeMask)
-//       result = (LONG) stricmp(entry2->str1,entry1->str1);
-//     else
-//       result = (LONG) stricmp(entry1->str1,entry2->str1);
-//   }
-//   else if (col1 == 2)
-//   { if (ncm->sort_type & MUIV_NList_TitleMark_TypeMask)
-//       result = (LONG) stricmp(entry2->str2,entry1->str2);
-//     else
-//       result = (LONG) stricmp(entry1->str2,entry2->str2);
-//   }
+	if (sort_type & MUIV_NList_TitleMark_TypeMask)
+		result = -result;
 
 	return result;
 }
 MakeHook(CompareLI_TextHook, CompareLI_TextFunc);
 
+
+/* Makes the image of a screenshot. It is the one of the side panel and the one that replaces it for each game */
+APTR makeScreenshotImage(STRPTR path)
+{
+	if (current_settings->no_guigfx) {
+		return MUI_NewObject(Dtpic_Classname,
+			MUIA_Dtpic_Name, path,
+			MUIA_Frame, MUIV_Frame_ImageButton,
+		TAG_DONE);
+	}
+
+	return GuigfxObject,
+		MUIA_Guigfx_FileName, path,
+		MUIA_Guigfx_Quality, MUIV_Guigfx_Quality_Best,
+		MUIA_Guigfx_ScaleMode, NISMF_SCALEFREE | NISMF_KEEPASPECT_PICTURE,
+		MUIA_Guigfx_Transparency, 0,
+		MUIA_Frame, MUIV_Frame_ImageButton,
+		MUIA_FixHeight, current_settings->screenshot_height,
+		MUIA_FixWidth, current_settings->screenshot_width,
+	End;
+}
+
+/* Makes the group with the screenshot of the side panel, showing the default image */
+void createScreenshotGroup(struct ObjApp *object)
+{
+	object->IM_GameImage_0 = makeScreenshotImage(DEFAULT_SCREENSHOT_FILE);
+
+	object->GR_spacedScreenshot = HGroup, MUIA_Group_Spacing, 0,
+		Child, HSpace(0),
+		Child, object->IM_GameImage_0,
+		Child, HSpace(0),
+		End;
+}
 
 struct ObjApp *CreateApp(void)
 {
@@ -265,30 +268,24 @@ struct ObjApp *CreateApp(void)
 	APTR	MNlabel2Actions, MNlabelScan, MNMainAddnonWHDLoadgame, MNMainMenuShowHidehiddenentries;
 	APTR	MNMainBarLabel0, MNMainAbout;
 	APTR	MNMainBarLabel1, MNMainQuit, MNlabel2Game, MNMainProperties, MNMainIformation, MNMainOpenCurrentDir;
+	APTR	MNlabelCollections, MNCollectionsSetup, MNMainBarLabel2;
 	APTR	MNlabel2Tools, MNMainiGameSettings;
-	APTR	MNlabel2GameRepositories, MNMainBarLabel2, MNMainMUISettings;
+	APTR	MNMainMUISettings;
 #endif // ndef __morphos__
 
 	APTR	MNMainOpenList, MNMainSaveList, MNMainSaveListAs;
 	// APTR	MNMainMenuDuplicate;
 	// APTR	MNMainDelete;
 	APTR	GROUP_ROOT;
-	APTR	GR_Filter, LA_Filter, GR_main;
-	APTR	GROUP_ROOT_2, GR_Path, GR_ReposButtons, GROUP_ROOT_3;
+	APTR	GR_Filter, LA_Filter;
+	APTR	GROUP_ROOT_3;
 	APTR	GR_AddGameTitle, LA_AddGameTitle, GR_AddGamePath, LA_AddGamePath;
 	APTR	GR_AddGameGenre, LA_AddGameGenre, Space_AddGame, GR_AddGameButtons;
-	APTR	GROUP_ROOT_4, GROUP_ROOT_Settings, GR_Settings;
-	APTR	LA_HideScreenshots, GR_Screenshots;
-	APTR	LA_NoGuiGfx, GR_ScreenshotSize, LA_ScreenshotSize;
-	APTR	Space_ScreenshotSize, GR_CustomSize, LA_Width, LA_Height, GR_Titles;
-	APTR	GR_TitlesFrom, Space_TitlesFrom, GR_SmartSpaces, Space_SmartSpaces;
-	APTR	LA_UseIgameDataTitle, GR_UseIgameDataTitle;
-	APTR	LA_SmartSpaces, GR_Misc;
-	APTR	LA_SaveStatsOnExit, LA_FilterUseEnter, LA_StartWithFavorites;
-	APTR	LA_HideSidepanel;
-	APTR	GR_SettingsButtons, Space_SettingsButtons1, Space_SettingsButtons2;
+	APTR	GROUP_ROOT_4;
 
-	MakeStaticHook(MenuScanHook, scan_repositories);
+	MakeStaticHook(MenuScanHook, scan_collection);
+	MakeStaticHook(MenuCollectionsSetupHook, collections_window_open);
+	MakeStaticHook(MenuSettingsHook, settings_window_open);
 	MakeStaticHook(MenuShowHideHiddenHook, list_show_hidden);
 	MakeStaticHook(MenuPropertiesHook, slaveProperties);
 	MakeStaticHook(MenuItemInfoHook, getItemInformation);
@@ -304,21 +301,6 @@ struct ObjApp *CreateApp(void)
 	MakeStaticHook(GameClickHook, game_click);
 	MakeStaticHook(GenreClickHook, filter_change);
 	MakeStaticHook(NonWHDLoadOKHook, non_whdload_ok);
-	MakeStaticHook(RepoStopHook, repo_stop);
-	MakeStaticHook(RepoAddHook, repo_add);
-	MakeStaticHook(RepoRemoveHook, repo_remove);
-	MakeStaticHook(SettingFilterUseEnterChangedHook, setting_filter_use_enter_changed);
-	MakeStaticHook(SettingSaveStatsOnExitChangedHook, setting_save_stats_on_exit_changed);
-	MakeStaticHook(SettingSmartSpacesChangedHook, setting_smart_spaces_changed);
-	MakeStaticHook(SettingTitlesFromChangedHook, setting_titles_from_changed);
-	MakeStaticHook(SettingHideScreenshotChangedHook, setting_hide_screenshot_changed);
-	MakeStaticHook(SettingNoGuiGfxChangedHook, setting_no_guigfx_changed);
-	MakeStaticHook(SettingScreenshotSizeChangedHook, setting_screenshot_size_changed);
-	MakeStaticHook(SettingsSaveHook, settings_save);
-	MakeStaticHook(SettingHideSidePanelChangedHook, setting_hide_side_panel_changed);
-	MakeStaticHook(SettingStartWithFavoritesChangedHook, setting_start_with_favorites_changed);
-	MakeStaticHook(SettingsUseHook, settings_use);
-	MakeStaticHook(SettingUseIgameDataTitleHook, settingUseIgameDataTitleChanged);
 
 	if (!((object = AllocVec(sizeof(struct ObjApp), MEMF_PUBLIC | MEMF_CLEAR))))
 		return NULL;
@@ -332,15 +314,6 @@ struct ObjApp *CreateApp(void)
 
 	object->GenresContent[0] = (CONST_STRPTR)GetMBString(MSG_CY_PropertiesGenre0);
 	object->GenresContent[1] = NULL;
-
-	object->CY_ScreenshotSizeContent[0] = (CONST_STRPTR)GetMBString(MSG_CY_ScreenshotSize0);
-	object->CY_ScreenshotSizeContent[1] = (CONST_STRPTR)GetMBString(MSG_CY_ScreenshotSize1);
-	object->CY_ScreenshotSizeContent[2] = (CONST_STRPTR)GetMBString(MSG_CY_ScreenshotSize2);
-	object->CY_ScreenshotSizeContent[3] = NULL;
-
-	object->RA_TitlesFromContent[0] = (CONST_STRPTR)GetMBString(MSG_RA_TitlesFrom0);
-	object->RA_TitlesFromContent[1] = (CONST_STRPTR)GetMBString(MSG_RA_TitlesFrom1);
-	object->RA_TitlesFromContent[2] = NULL;
 
 	object->CY_FilterListContent[0] = (CONST_STRPTR)GetMBString(MSG_FilterShowAll);
 	object->CY_FilterListContent[1] = (CONST_STRPTR)GetMBString(MSG_FilterFavorites);
@@ -377,7 +350,7 @@ struct ObjApp *CreateApp(void)
 			MUIA_NList_CompareHook2, &CompareLI_TextHook,
 			MUIA_NList_ConstructHook, &ConstructLI_TextHook,
 			MUIA_NList_DestructHook, &DestructLI_TextHook,
-			MUIA_NList_Format, "BAR W=70,BAR W=15,BAR W=15",
+			MUIA_NList_Format, listInitialFormat(),
 			MUIA_NList_AutoVisible, TRUE,
 			MUIA_NList_TitleSeparator, TRUE,
 			MUIA_NList_Title, TRUE,
@@ -396,97 +369,71 @@ struct ObjApp *CreateApp(void)
 		MUIA_Cycle_Entries, object->CY_FilterListContent,
 		End;
 
-	if (!current_settings->hide_side_panel)
-	{
-		if (!current_settings->hide_screenshots) {
+	/* The side panel is always made, so it can be shown or hidden while iGame runs */
+	if (!current_settings->hide_screenshots)
+		createScreenshotGroup(object);
 
-			if (current_settings->no_guigfx) {
-				object->IM_GameImage_0 = MUI_NewObject(Dtpic_Classname,
-					MUIA_Dtpic_Name, DEFAULT_SCREENSHOT_FILE,
-					MUIA_Frame, MUIV_Frame_ImageButton,
-				TAG_DONE);
-			}
-			else {
-				object->IM_GameImage_0 = GuigfxObject,
-					MUIA_Guigfx_FileName, DEFAULT_SCREENSHOT_FILE,
-					MUIA_Guigfx_Quality, MUIV_Guigfx_Quality_Best,
-					MUIA_Guigfx_ScaleMode, NISMF_SCALEFREE | NISMF_KEEPASPECT_PICTURE,
-					MUIA_Frame, MUIV_Frame_ImageButton,
-					MUIA_FixHeight, current_settings->screenshot_height,
-					MUIA_FixWidth, current_settings->screenshot_width,
-				End;
-			}
+	object->Space_Sidepanel = VSpace(1);
 
-			object->GR_spacedScreenshot = HGroup, MUIA_Group_Spacing, 0,
-				Child, HSpace(0),
-				Child, object->IM_GameImage_0,
-				Child, HSpace(0),
-				End;
-		}
+	object->CY_ChipsetList = CycleObject,
+		MUIA_HelpNode, "CY_ChipsetList",
+		MUIA_Frame, MUIV_Frame_Button,
+		MUIA_Cycle_Entries, object->CY_ChipsetListContent,
+		End;
 
-		object->Space_Sidepanel = VSpace(1);
+	object->LV_GenresList = ListObject,
+		MUIA_Frame, MUIV_Frame_InputList,
+		End;
 
-		object->CY_ChipsetList = CycleObject,
-			MUIA_HelpNode, "CY_ChipsetList",
-			MUIA_Frame, MUIV_Frame_Button,
-			MUIA_Cycle_Entries, object->CY_ChipsetListContent,
-			End;
+	object->LV_GenresList = ListviewObject,
+		MUIA_HelpNode, "LV_GenresList",
+		MUIA_Listview_List, object->LV_GenresList,
+		End;
 
-		object->LV_GenresList = ListObject,
-			MUIA_Frame, MUIV_Frame_InputList,
-			End;
+	if (!current_settings->hide_screenshots) {
 
-		object->LV_GenresList = ListviewObject,
-			MUIA_HelpNode, "LV_GenresList",
-			MUIA_Listview_List, object->LV_GenresList,
-			End;
-
-		if (!current_settings->hide_screenshots) {
-
-			object->GR_sidepanel = GroupObject,
-				MUIA_HelpNode, "GR_sidepanel",
-				MUIA_Weight, 100,
-				Child, object->GR_spacedScreenshot,
-				Child, object->Space_Sidepanel,
-				Child, object->CY_ChipsetList,
-				Child, object->LV_GenresList,
-				End;
-		}
-		else {
-
-			object->GR_sidepanel = GroupObject,
-				MUIA_HelpNode, "GR_sidepanel",
-				MUIA_Weight, 100,
-				Child, object->Space_Sidepanel,
-				Child, object->CY_ChipsetList,
-				Child, object->LV_GenresList,
-				End;
-		}
-
-		object->GR_leftpanel = GroupObject,
-			MUIA_HelpNode, "GR_leftpanel",
-			Child, object->CY_FilterList,
-			Child, object->LV_GamesList,
-			End;
-
-		GR_main = GroupObject,
-			MUIA_HelpNode, "GR_main",
-			MUIA_Group_Horiz, TRUE,
-			Child, object->GR_leftpanel,
-			Child, BalanceObject,
-				MUIA_CycleChain, 1,
-				MUIA_ObjectID, MAKE_ID('B', 'A', 'L', 0),
-				End,
-			Child, object->GR_sidepanel,
+		object->GR_sidepanel = GroupObject,
+			MUIA_HelpNode, "GR_sidepanel",
+			MUIA_Weight, 100,
+			Child, object->GR_spacedScreenshot,
+			Child, object->Space_Sidepanel,
+			Child, object->CY_ChipsetList,
+			Child, object->LV_GenresList,
 			End;
 	}
-	else
-	{
-		GR_main = GroupObject,
-			MUIA_HelpNode, "GR_main",
-			Child, object->CY_FilterList,
-			Child, object->LV_GamesList,
+	else {
+
+		object->GR_sidepanel = GroupObject,
+			MUIA_HelpNode, "GR_sidepanel",
+			MUIA_Weight, 100,
+			Child, object->Space_Sidepanel,
+			Child, object->CY_ChipsetList,
+			Child, object->LV_GenresList,
 			End;
+	}
+
+	object->GR_leftpanel = GroupObject,
+		MUIA_HelpNode, "GR_leftpanel",
+		Child, object->CY_FilterList,
+		Child, object->LV_GamesList,
+		End;
+
+	object->BL_Balance = BalanceObject,
+		MUIA_CycleChain, 1,
+		MUIA_ObjectID, MAKE_ID('B', 'A', 'L', 0),
+		End;
+
+	object->GR_main = GroupObject,
+		MUIA_HelpNode, "GR_main",
+		MUIA_Group_Horiz, TRUE,
+		Child, object->GR_leftpanel,
+		End;
+
+	/* When hidden, the side panel and its balance wait unattached until the user shows them */
+	if (!current_settings->hide_side_panel)
+	{
+		DoMethod(object->GR_main, OM_ADDMEMBER, object->BL_Balance);
+		DoMethod(object->GR_main, OM_ADDMEMBER, object->GR_sidepanel);
 	}
 
 	object->TX_Status = TextObject,
@@ -499,7 +446,7 @@ struct ObjApp *CreateApp(void)
 		MUIA_Group_HorizSpacing, 5,
 		MUIA_Group_VertSpacing, 5,
 		Child, GR_Filter,
-		Child, GR_main,
+		Child, object->GR_main,
 		Child, object->TX_Status,
 		End;
 
@@ -507,6 +454,7 @@ struct ObjApp *CreateApp(void)
 	MNlabelScan = MenuitemObject,
 		MUIA_Menuitem_Title, GetMBString(MSG_MNlabelScan),
 		MUIA_Menuitem_Shortcut, MENU_SCANREPOS_HOTKEY,
+		MUIA_UserData, MENU_SCAN, // Used to find it, to enable/disable it
 		End;
 
 	MNMainAddnonWHDLoadgame = MenuitemObject,
@@ -550,7 +498,6 @@ struct ObjApp *CreateApp(void)
 
 	MNlabel2Actions = MenuitemObject,
 		MUIA_Menuitem_Title, GetMBString(MSG_MNlabel2Actions),
-		MUIA_Family_Child, MNlabelScan,
 		MUIA_Family_Child, MNMainAddnonWHDLoadgame,
 		MUIA_Family_Child, MNMainMenuShowHidehiddenentries,
 		/* MUIA_Family_Child, MNMainBarLabel5, */
@@ -601,15 +548,24 @@ struct ObjApp *CreateApp(void)
 		MUIA_Family_Child, MNMainOpenCurrentDir,
 		End;
 
-	MNMainiGameSettings = MenuitemObject,
-		MUIA_Menuitem_Title, GetMBString(MSG_MNMainiGameSettings),
-		End;
-
-	MNlabel2GameRepositories = MenuitemObject,
-		MUIA_Menuitem_Title, GetMBString(MSG_MNlabel2GameRepositories),
+	MNCollectionsSetup = MenuitemObject,
+		MUIA_Menuitem_Title, GetMBString(MSG_MNCollectionsSetup),
 		End;
 
 	MNMainBarLabel2 = MUI_MakeObject(MUIO_Menuitem, NM_BARLABEL, 0, 0, 0);
+
+	// The items of the collections are added later by collection_menu_rebuild()
+	MNlabelCollections = MenuitemObject,
+		MUIA_Menuitem_Title, GetMBString(MSG_MNlabelCollections),
+		MUIA_UserData, MENU_COLLECTIONS, // Used to find it, to add the collections
+		MUIA_Family_Child, MNCollectionsSetup,
+		MUIA_Family_Child, MNlabelScan,
+		MUIA_Family_Child, MNMainBarLabel2,
+		End;
+
+	MNMainiGameSettings = MenuitemObject,
+		MUIA_Menuitem_Title, GetMBString(MSG_MNMainiGameSettings),
+		End;
 
 	MNMainMUISettings = MenuitemObject,
 		MUIA_Menuitem_Title, GetMBString(MSG_MNMainMUISettings),
@@ -618,14 +574,13 @@ struct ObjApp *CreateApp(void)
 	MNlabel2Tools = MenuitemObject,
 		MUIA_Menuitem_Title, GetMBString(MSG_MNlabel2Tools),
 		MUIA_Family_Child, MNMainiGameSettings,
-		MUIA_Family_Child, MNlabel2GameRepositories,
-		MUIA_Family_Child, MNMainBarLabel2,
 		MUIA_Family_Child, MNMainMUISettings,
 		End;
 
 	object->MN_MainMenu = MenustripObject,
 		MUIA_Family_Child, MNlabel2Actions,
 		MUIA_Family_Child, MNlabel2Game,
+		MUIA_Family_Child, MNlabelCollections,
 		MUIA_Family_Child, MNlabel2Tools,
 		End;
 #endif // ndef __morphos__
@@ -641,71 +596,6 @@ struct ObjApp *CreateApp(void)
 		MUIA_Window_ID, MAKE_ID('0', 'I', 'G', 'A'),
 		MUIA_Window_AppWindow, TRUE,
 		WindowContents, GROUP_ROOT,
-		End;
-
-	object->STR_PA_RepoPath = String("", 80);
-
-	object->PA_RepoPath = PopaslObject,
-		MUIA_HelpNode, "PA_RepoPath",
-		MUIA_Popasl_Type, 0,
-		MUIA_Popstring_String, object->STR_PA_RepoPath,
-		MUIA_Popstring_Button, PopButton(MUII_PopDrawer),
-		ASLFR_TitleText, GetMBString(MSG_SelectDir),
-		ASLFR_DrawersOnly, TRUE,
-		End;
-
-	object->BT_AddRepo = TextObject,
-		ButtonFrame,
-		MUIA_Weight, 30,
-		MUIA_Background, MUII_ButtonBack,
-		MUIA_Text_Contents, GetMBString(MSG_BT_AddRepo),
-		MUIA_Text_PreParse, "\033c",
-		MUIA_HelpNode, "BT_AddRepo",
-		MUIA_InputMode, MUIV_InputMode_RelVerify,
-		End;
-
-	GR_Path = GroupObject,
-		MUIA_HelpNode, "GR_Path",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, object->PA_RepoPath,
-		Child, object->BT_AddRepo,
-		End;
-
-	object->LV_GameRepositories = ListObject,
-		MUIA_Frame, MUIV_Frame_InputList,
-		End;
-
-	object->LV_GameRepositories = ListviewObject,
-		MUIA_HelpNode, "LV_GameRepositories",
-		MUIA_Listview_MultiSelect, MUIV_Listview_MultiSelect_None,
-		MUIA_Listview_List, object->LV_GameRepositories,
-		End;
-
-	object->BT_RemoveRepo = SimpleButton(GetMBString(MSG_BT_RemoveRepo));
-
-	object->BT_CloseRepoWindow = SimpleButton(GetMBString(MSG_BT_CloseRepoWindow));
-
-	GR_ReposButtons = GroupObject,
-		MUIA_HelpNode, "GR_ReposButtons",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, object->BT_RemoveRepo,
-		Child, object->BT_CloseRepoWindow,
-		End;
-
-	GROUP_ROOT_2 = GroupObject,
-		Child, GR_Path,
-		Child, object->LV_GameRepositories,
-		Child, GR_ReposButtons,
-		End;
-
-	object->WI_GameRepositories = WindowObject,
-		MUIA_Window_Title, GetMBString(MSG_WI_GameRepositories),
-		MUIA_Window_ID, MAKE_ID('2', 'I', 'G', 'A'),
-		WindowContents, GROUP_ROOT_2,
 		End;
 
 	LA_AddGameTitle = Label(GetMBString(MSG_LA_AddGameTitle));
@@ -732,7 +622,7 @@ struct ObjApp *CreateApp(void)
 
 	object->PA_AddGame = PopaslObject,
 		MUIA_HelpNode, "PA_AddGame",
-		MUIA_Popasl_Type, 0,
+		MUIA_Popasl_Type, ASL_FileRequest,
 		MUIA_Popstring_String, object->STR_PA_AddGame,
 		MUIA_Popstring_Button, object->PA_AddGame,
 		ASLFR_TitleText, GetMBString(MSG_GameExecutable),
@@ -795,242 +685,6 @@ struct ObjApp *CreateApp(void)
 		End;
 
 
-	object->CH_Screenshots = CheckMark(FALSE);
-
-	LA_HideScreenshots = Label(GetMBString(MSG_LA_HideScreenshots));
-
-	object->CH_NoGuiGfx = CheckMark(FALSE);
-	if (blockGuiGfx)
-	{
-		set(object->CH_NoGuiGfx, MUIA_Disabled, TRUE);
-	}
-
-	LA_NoGuiGfx = Label(GetMBString(MSG_LA_NoGuiGfx));
-
-	LA_ScreenshotSize = Label(GetMBString(MSG_LA_ScreenshotSize));
-
-	Space_ScreenshotSize = HSpace(1);
-
-	object->CY_ScreenshotSize = CycleObject,
-		MUIA_HelpNode, "CY_ScreenshotSize",
-		MUIA_Frame, MUIV_Frame_Button,
-		MUIA_Cycle_Entries, object->CY_ScreenshotSizeContent,
-		End;
-
-	GR_ScreenshotSize = GroupObject,
-		MUIA_HelpNode, "GR_ScreenshotSize",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, LA_ScreenshotSize,
-		Child, Space_ScreenshotSize,
-		Child, object->CY_ScreenshotSize,
-		End;
-
-	LA_Width = TextObject,
-		MUIA_Text_PreParse, "\033r",
-		MUIA_Text_Contents, GetMBString(MSG_LA_Width),
-		MUIA_Disabled, FALSE,
-		MUIA_InnerLeft, 0,
-		MUIA_InnerRight, 0,
-		End;
-
-	object->STR_Width = StringObject,
-		MUIA_Disabled, TRUE,
-		MUIA_Frame, MUIV_Frame_String,
-		MUIA_HelpNode, "STR_Width",
-		MUIA_String_Accept, "-0123456789",
-		End;
-
-	LA_Height = TextObject,
-		MUIA_Text_PreParse, "\033r",
-		MUIA_Text_Contents, GetMBString(MSG_LA_Height),
-		MUIA_Disabled, FALSE,
-		MUIA_InnerLeft, 0,
-		MUIA_InnerRight, 0,
-		End;
-
-	object->STR_Height = StringObject,
-		MUIA_Disabled, TRUE,
-		MUIA_Frame, MUIV_Frame_String,
-		MUIA_HelpNode, "STR_Height",
-		MUIA_String_Accept, "-0123456789",
-		End;
-
-	GR_CustomSize = GroupObject,
-		MUIA_HelpNode, "GR_CustomSize",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, LA_Width,
-		Child, object->STR_Width,
-		Child, LA_Height,
-		Child, object->STR_Height,
-		End;
-
-	GR_Screenshots = GroupObject,
-		MUIA_HelpNode, "GR_Screenshots",
-		MUIA_Frame, MUIV_Frame_Group,
-		MUIA_FrameTitle, GetMBString(MSG_GR_ScreenshotsTitle),
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, VGroup,
-		       MUIA_Group_Columns, 2,
-		       Child, LA_HideScreenshots,
-		       Child, object->CH_Screenshots,
-		       Child, LA_NoGuiGfx,
-		       Child, object->CH_NoGuiGfx,
-		End,
-		Child, GR_ScreenshotSize,
-		Child, GR_CustomSize,
-		End;
-
-	object->RA_TitlesFrom = RadioObject,
-		MUIA_Frame, MUIV_Frame_Group,
-		MUIA_FrameTitle, GetMBString(MSG_RA_TitlesFromTitle),
-		MUIA_HelpNode, "RA_TitlesFrom",
-		MUIA_Radio_Entries, object->RA_TitlesFromContent,
-		End;
-
-	Space_TitlesFrom = VSpace(1);
-
-	object->CH_SmartSpaces = CheckMark(FALSE);
-
-	Space_SmartSpaces = VSpace(1);
-
-	LA_SmartSpaces = TextObject,
-		MUIA_Text_PreParse, "\033r",
-		MUIA_Text_Contents, GetMBString(MSG_LA_SmartSpaces),
-		MUIA_Disabled, FALSE,
-		MUIA_InnerLeft, 0,
-		MUIA_InnerRight, 0,
-		End;
-
-	GR_SmartSpaces = GroupObject,
-		MUIA_HelpNode, "GR_SmartSpaces",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, object->CH_SmartSpaces,
-		Child, Space_SmartSpaces,
-		Child, LA_SmartSpaces,
-		End;
-
-	object->CH_UseIgameDataTitle = CheckMark(FALSE);
-
-	LA_UseIgameDataTitle = TextObject,
-		MUIA_Text_PreParse, "\033r",
-		MUIA_Text_Contents, GetMBString(MSG_LA_UseIgameDataTitle),
-		MUIA_Disabled, FALSE,
-		MUIA_InnerLeft, 0,
-		MUIA_InnerRight, 0,
-		End;
-
-	GR_UseIgameDataTitle = GroupObject,
-		MUIA_HelpNode, "GR_UseIgameDataTitle",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, object->CH_UseIgameDataTitle,
-		Child, VSpace(1),
-		Child, LA_UseIgameDataTitle,
-		End;
-
-	GR_TitlesFrom = GroupObject,
-		MUIA_HelpNode, "GR_TitlesFrom",
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, object->RA_TitlesFrom,
-		Child, Space_TitlesFrom,
-		Child, GR_SmartSpaces,
-		Child, GR_UseIgameDataTitle,
-	End;
-
-	GR_Titles = GroupObject,
-		MUIA_HelpNode, "GR_Titles",
-		MUIA_Frame, MUIV_Frame_Group,
-		MUIA_FrameTitle, GetMBString(MSG_GR_TitlesTitle),
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, GR_TitlesFrom,
-		End;
-
-	GR_Settings = GroupObject,
-		MUIA_HelpNode, "GR_Settings",
-		MUIA_Group_Columns, 2,
-		Child, GR_Screenshots,
-		Child, GR_Titles,
-		End;
-
-	object->CH_SaveStatsOnExit = CheckMark(FALSE);
-
-	LA_SaveStatsOnExit = Label(GetMBString(MSG_LA_SaveStatsOnExit));
-
-	object->CH_FilterUseEnter = CheckMark(FALSE);
-
-	LA_FilterUseEnter = Label(GetMBString(MSG_LA_FilterUseEnter));
-
-	object->CH_HideSidepanel = CheckMark(FALSE);
-
-	LA_HideSidepanel = Label(GetMBString(MSG_LA_HideSidepanel));
-
-	object->CH_StartWithFavorites = CheckMark(FALSE);
-
-	LA_StartWithFavorites = Label(GetMBString(MSG_LA_StartWithFavorites));
-
-	GR_Misc = GroupObject,
-		MUIA_HelpNode, "GR_Misc",
-		MUIA_Frame, MUIV_Frame_Group,
-		MUIA_Group_Columns, 2,
-		MUIA_FrameTitle, GetMBString(MSG_GR_MiscTitle),
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, LA_SaveStatsOnExit,
-		Child, object->CH_SaveStatsOnExit,
-		Child, LA_FilterUseEnter,
-		Child, object->CH_FilterUseEnter,
-		Child, LA_HideSidepanel,
-		Child, object->CH_HideSidepanel,
-		Child, LA_StartWithFavorites,
-		Child, object->CH_StartWithFavorites,
-	End;
-
-	object->BT_SettingsSave = SimpleButton(GetMBString(MSG_BT_SettingsSave));
-
-	Space_SettingsButtons1 = VSpace(1);
-
-	object->BT_SettingsUse = SimpleButton(GetMBString(MSG_BT_SettingsUse));
-
-	Space_SettingsButtons2 = VSpace(1);
-
-	object->BT_SettingsCancel = SimpleButton(GetMBString(MSG_BT_SettingsCancel));
-
-	GR_SettingsButtons = GroupObject,
-		MUIA_HelpNode, "GR_SettingsButtons",
-		MUIA_Group_Horiz, TRUE,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, object->BT_SettingsSave,
-		Child, Space_SettingsButtons1,
-		Child, object->BT_SettingsUse,
-		Child, Space_SettingsButtons2,
-		Child, object->BT_SettingsCancel,
-		End;
-
-	GROUP_ROOT_Settings = GroupObject,
-		MUIA_Group_HorizSpacing, 5,
-		MUIA_Group_VertSpacing, 5,
-		Child, GR_Settings,
-		Child, GR_Misc,
-		Child, GR_SettingsButtons,
-		End;
-
-	object->WI_Settings = WindowObject,
-		MUIA_Window_Title, GetMBString(MSG_WI_Settings),
-		MUIA_Window_ID, MAKE_ID('5', 'I', 'G', 'A'),
-		WindowContents, GROUP_ROOT_Settings,
-		End;
-
 	object->App = ApplicationObject,
 		MUIA_Application_Author, "Emmanuel Vasilakis",
 		MUIA_Application_Base, "iGame",
@@ -1042,10 +696,10 @@ struct ObjApp *CreateApp(void)
 		MUIA_Application_DiskObject, GetDiskObject("PROGDIR:iGame"),
 		SubWindow, object->WI_MainWindow,
 		SubWindow, object->WI_Properties = getPropertiesWindow(object),
-		SubWindow, object->WI_GameRepositories,
+		SubWindow, object->WI_Collections = getCollectionsWindow(object),
 		SubWindow, object->WI_AddNonWHDLoad,
 		SubWindow, object->WI_About = getAboutWindow(object),
-		SubWindow, object->WI_Settings,
+		SubWindow, object->WI_Settings = getSettingsWindow(object),
 		SubWindow, object->WI_Information = getInformationWindow(object),
 		End;
 
@@ -1057,6 +711,8 @@ struct ObjApp *CreateApp(void)
 
 	setInformationWindowMethods(object);
 	setPropertiesWindowMethods(object);
+	setCollectionsWindowMethods(object);
+	setSettingsWindowMethods(object);
 	setAboutWindowMethods(object);
 
 	DoMethod(object->LV_GamesList, MUIM_Notify, MUIA_NList_TitleClick, MUIV_EveryTime,
@@ -1199,64 +855,6 @@ struct ObjApp *CreateApp(void)
 		0
 	);
 
-	DoMethod(object->WI_GameRepositories,
-		MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
-		object->App,
-		2,
-		MUIM_CallHook, &RepoStopHook
-	);
-
-	DoMethod(object->WI_GameRepositories,
-		MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
-		object->WI_GameRepositories,
-		3,
-		MUIM_Set, MUIA_Window_Open, FALSE
-	);
-
-	DoMethod(object->BT_AddRepo,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->App,
-		2,
-		MUIM_CallHook, &RepoAddHook
-	);
-
-	DoMethod(object->BT_RemoveRepo,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->App,
-		2,
-		MUIM_CallHook, &RepoStopHook
-	);
-
-	DoMethod(object->BT_RemoveRepo,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->App,
-		2,
-		MUIM_CallHook, &RepoRemoveHook
-	);
-
-	DoMethod(object->BT_CloseRepoWindow,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->App,
-		2,
-		MUIM_CallHook, &RepoStopHook
-	);
-
-	DoMethod(object->BT_CloseRepoWindow,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->WI_GameRepositories,
-		3,
-		MUIM_Set, MUIA_Window_Open, FALSE
-	);
-
-	DoMethod(object->WI_GameRepositories,
-		MUIM_Window_SetCycleChain, object->PA_RepoPath,
-		object->BT_AddRepo,
-		object->LV_GameRepositories,
-		object->BT_RemoveRepo,
-		object->BT_CloseRepoWindow,
-		0
-	);
-
 	DoMethod(object->WI_AddNonWHDLoad,
 		MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
 		object->WI_AddNonWHDLoad,
@@ -1295,156 +893,19 @@ struct ObjApp *CreateApp(void)
 	);
 
 
-	DoMethod(object->WI_Settings,
-		MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
-		object->WI_Settings,
-		3,
-		MUIM_Set, MUIA_Window_Open, FALSE
-	);
-
-	DoMethod(object->CH_Screenshots,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingHideScreenshotChangedHook
-	);
-
-	DoMethod(object->CH_Screenshots,
-		MUIM_Notify, MUIA_Selected, TRUE,
-		GR_ScreenshotSize,
-		3,
-		MUIM_Set, MUIA_Disabled, TRUE
-	);
-
-	DoMethod(object->CH_Screenshots,
-		MUIM_Notify, MUIA_Selected, FALSE,
-		GR_ScreenshotSize,
-		3,
-		MUIM_Set, MUIA_Disabled, FALSE
-	);
-
-	DoMethod(object->CH_Screenshots,
-		MUIM_Notify, MUIA_Selected, FALSE,
-		GR_CustomSize,
-		3,
-		MUIM_Set, MUIA_Disabled, FALSE
-	);
-
-	DoMethod(object->CH_NoGuiGfx,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingNoGuiGfxChangedHook
-	);
-
-	DoMethod(object->CY_ScreenshotSize,
-		MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingScreenshotSizeChangedHook
-	);
-
-	DoMethod(object->RA_TitlesFrom,
-		MUIM_Notify, MUIA_Radio_Active, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingTitlesFromChangedHook
-	);
-
-	DoMethod(object->CH_SmartSpaces,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingSmartSpacesChangedHook
-	);
-
-	DoMethod(object->CH_UseIgameDataTitle,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingUseIgameDataTitleHook
-	);
-
-	DoMethod(object->CH_SaveStatsOnExit,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingSaveStatsOnExitChangedHook
-	);
-
-	DoMethod(object->CH_FilterUseEnter,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingFilterUseEnterChangedHook
-	);
-
-	DoMethod(object->CH_HideSidepanel,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingHideSidePanelChangedHook
-	);
-
-	DoMethod(object->CH_StartWithFavorites,
-		MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingStartWithFavoritesChangedHook
-	);
-
-	DoMethod(object->BT_SettingsSave,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingsSaveHook
-	);
-
-	DoMethod(object->BT_SettingsSave,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->WI_Settings,
-		3,
-		MUIM_Set, MUIA_Window_Open, FALSE
-	);
-
-	DoMethod(object->BT_SettingsUse,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->App,
-		2,
-		MUIM_CallHook, &SettingsUseHook
-	);
-
-	DoMethod(object->BT_SettingsCancel,
-		MUIM_Notify, MUIA_Pressed, FALSE,
-		object->WI_Settings,
-		3,
-		MUIM_Set, MUIA_Window_Open, FALSE
-	);
-
-	DoMethod(object->WI_Settings,
-		MUIM_Window_SetCycleChain, object->CH_Screenshots,
-		object->CH_NoGuiGfx,
-		object->CY_ScreenshotSize,
-		object->STR_Width,
-		object->STR_Height,
-		object->RA_TitlesFrom,
-		object->CH_SmartSpaces,
-		object->CH_UseIgameDataTitle,
-		object->CH_SaveStatsOnExit,
-		object->CH_FilterUseEnter,
-		object->CH_HideSidepanel,
-		object->BT_SettingsSave,
-		object->BT_SettingsUse,
-		object->BT_SettingsCancel,
-		0
-	);
-
 #ifdef __morphos__
 	DoMethod(MNlabelScan,
 		MUIM_Notify, MUIA_Menuitem_Trigger, MUIV_EveryTime,
 		object->App,
 		2,
 		MUIM_CallHook, &MenuScanHook
+	);
+
+	DoMethod(MNCollectionsSetup,
+		MUIM_Notify, MUIA_Menuitem_Trigger, MUIV_EveryTime,
+		object->App,
+		2,
+		MUIM_CallHook, &MenuCollectionsSetupHook
 	);
 
 	DoMethod(MNMainAddnonWHDLoadgame,
@@ -1498,16 +959,9 @@ struct ObjApp *CreateApp(void)
 
 	DoMethod(MNMainiGameSettings,
 		MUIM_Notify, MUIA_Menuitem_Trigger, MUIV_EveryTime,
-		object->WI_Settings,
-		3,
-		MUIM_Set, MUIA_Window_Open, TRUE
-	);
-
-	DoMethod(MNlabel2GameRepositories,
-		MUIM_Notify, MUIA_Menuitem_Trigger, MUIV_EveryTime,
-		object->WI_GameRepositories,
-		3,
-		MUIM_Set, MUIA_Window_Open, TRUE
+		object->App,
+		2,
+		MUIM_CallHook, &MenuSettingsHook
 	);
 
 	DoMethod(MNMainMUISettings,
@@ -1530,6 +984,15 @@ void DisposeApp(struct ObjApp * object)
 			MUIV_Application_Save_ENVARC
 		);
 
+		/* A hidden side panel is not part of the window, so it is not disposed with it */
+		Object *parent = NULL;
+		get(object->GR_sidepanel, MUIA_Parent, &parent);
+		if (!parent)
+		{
+			MUI_DisposeObject(object->GR_sidepanel);
+			MUI_DisposeObject(object->BL_Balance);
+		}
+
 		MUI_DisposeObject(object->App);
 		FreeVec(object);
 	}
@@ -1543,6 +1006,10 @@ BOOL checkImageDatatype(STRPTR filename)
 
 	if((lock = Lock(filename, SHARED_LOCK)))
 	{
+#if defined(__morphos__)
+		UnLock(lock);
+		return TRUE; // MorphOS includes the ilbm datatype by default
+#endif
 		if((dtn = ObtainDataType(DTST_FILE, (APTR)lock, TAG_END)))
 		{
 			const struct DataTypeHeader *dth = dtn->dtn_Header;
