@@ -701,7 +701,7 @@ void prepareWHDExecution(char *infoFile, char *result)
 		{
 			if (tmpTbl[1][0] == '$')
 			{
-				sprintf(buf, "%s=%d", tmpTbl[0], hex2dec((char *)tmpTbl[1]));
+				sprintf(buf, "%s=%ld", tmpTbl[0], (long)hex2dec((char *)tmpTbl[1]));
 			}
 			else if (isNumeric(tmpTbl[1]))
 			{
