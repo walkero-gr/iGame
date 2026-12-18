@@ -14,18 +14,20 @@ msgstr ""
 "Project-Id-Version: iGame.catalog 2.5 (26.05.2025)\n"
 "Report-Msgid-Bugs-To: http://URL/\n"
 "POT-Creation-Date: 2026-12-12 16:28+0000\n"
-"PO-Revision-Date: 2025-05-29 18:03+0000\n"
-"Last-Translator: \n"
+"PO-Revision-Date: 2026-12-19 10:15+0000\n"
+"Last-Translator: Oliver Förster <o.foerster@posteo.de>\n"
 "Language-Team: German <https://translate.igame.rocks/projects/igame/igame-"
 "app/de/>\n"
-"Language: de\n"
+"Language: german\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12\n"
 
 msgctxt "MSG_AppDescription (//)"
 msgid "A front-end to WHDLoad"
-msgstr "ein Front-End zu WHDLoad"
+msgstr "ein Front-End für WHDLoad"
 
 msgctxt "MSG_AppCopyright (//)"
 msgid "Emmanuel Vasilakis"
@@ -39,12 +41,9 @@ msgctxt "MSG_MNlabel2Actions (//)"
 msgid "Actions"
 msgstr "Aktionen"
 
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Game (//)"
-#| msgid "Selection"
 msgctxt "MSG_MNlabelScan (//)"
 msgid "Scan Collection"
-msgstr "Spiel"
+msgstr "Sammlung durchsuchen"
 
 msgctxt "MSG_MNlabelScanChar (//)"
 msgid "R_"
@@ -166,6 +165,7 @@ msgctxt "MSG_CH_PropertiesHidden (//)"
 msgid "Hidden:"
 msgstr "Versteckt:"
 
+#, fuzzy
 msgctxt "MSG_LA_PropertiesTimesPlayed (//)"
 msgid "Times Played:"
 msgstr "Gespielte Zeit:"
@@ -246,7 +246,7 @@ msgstr "Screenshots"
 
 msgctxt "MSG_LA_NoGuiGfx (//)"
 msgid "No GuiGfx"
-msgstr "Keine GuiGfx"
+msgstr "Kein GuiGfx"
 
 msgctxt "MSG_LA_ScreenshotSize (//)"
 msgid "Screenshot Size:"
@@ -302,7 +302,7 @@ msgstr "Statistik beim Beenden speichern"
 
 msgctxt "MSG_LA_FilterUseEnter (//)"
 msgid "Use enter to filter"
-msgstr "benutze Enter zum Filtern"
+msgstr "Enter zum Filtern"
 
 msgctxt "MSG_LA_HideSidepanel (//)"
 msgid "Hide side panel"
@@ -328,12 +328,9 @@ msgctxt "MSG_GameExecutable (//)"
 msgid "Select executable..."
 msgstr "wähle exe..."
 
-#, fuzzy
-#| msgctxt "MSG_TotalNumberOfGames (//)"
-#| msgid "Total %d games."
 msgctxt "MSG_TotalNumberOfGames (//)"
 msgid "Total %d items."
-msgstr "Total %d Spiele."
+msgstr "Insg. %d Einträge."
 
 msgctxt "MSG_UnknownGenre (//)"
 msgid "Unknown"
@@ -363,13 +360,14 @@ msgctxt "MSG_RunningGameTitle (//)"
 msgid "Running %s..."
 msgstr "lief %s..."
 
+#, fuzzy
 msgctxt "MSG_ErrorExecutingWhdload (//)"
 msgid ""
 "Error while executing the selected entry.\n"
 "Please make sure WHDLoad is in your path."
 msgstr ""
 "Fehler beim Ausführen des ausgewählten Eintrags.\n"
-"Bitte stellen Sie sicher, dass sich WHDLoad in Ihrem Pfad befindet."
+"Bitte stelle sicher, dass sich WHDLoad im korrekten Verzeichnis befindet."
 
 msgctxt "MSG_ScanningPleaseWait (//)"
 msgid "Scanning [%s]. Please wait..."
@@ -377,7 +375,7 @@ msgstr "scannen [%s]. bitte warten..."
 
 msgctxt "MSG_SelectGameFromList (//)"
 msgid "Please select an entry from the list."
-msgstr "Bitte wählen Sie einen Eintrag aus der Liste."
+msgstr "Wähle einen Eintrag aus der Liste aus."
 
 msgctxt "MSG_TitleAlreadyExists (//)"
 msgid "The title you selected, already exists."
@@ -443,9 +441,10 @@ msgctxt "MSG_LoadingSavedList (//)"
 msgid "Loading the saved list. Please wait."
 msgstr "Laden der gespeicherten Liste. Bitte warten."
 
+#, fuzzy
 msgctxt "MSG_ICONPICTURESTORE_FAILED (//)"
 msgid "Could not store default picture icon"
-msgstr "Standard-Bild konnte nicht gespeichert werden"
+msgstr "Standard-Bild Icon konnte nicht gespeichert werden"
 
 msgctxt "MSG_LV_GAMESLIST_TITLE (//)"
 msgid "Title"
@@ -463,9 +462,10 @@ msgctxt "MSG_LA_UseIgameDataTitle (//)"
 msgid "Prefer igame.data"
 msgstr "bevorzuge igame.data"
 
+#, fuzzy
 msgctxt "MSG_WI_Information (//)"
 msgid "Item information"
-msgstr "Item Information"
+msgstr "Spieldetails"
 
 msgctxt "MSG_MNMainIformation (//)"
 msgid "Information..."
@@ -487,9 +487,10 @@ msgctxt "MSG_LA_NoOfPlayers (//)"
 msgid "No of players:"
 msgstr "Anzahl der Spieler:"
 
+#, fuzzy
 msgctxt "MSG_LA_TimesPlayed (//)"
 msgid "Times played:"
-msgstr "Spielzeit:"
+msgstr "Bisher gespielt:"
 
 msgctxt "MSG_LA_Favourite (//)"
 msgid "Favourite"
@@ -503,13 +504,11 @@ msgctxt "MSG_GR_LinksTitle (//)"
 msgid "Links"
 msgstr "Links"
 
+#, fuzzy
 msgctxt "MSG_ItemExecutableOrSlave (//)"
 msgid "Select the slave or the executable file"
-msgstr "Wählen Sie die slave oder die ausführbare Datei"
+msgstr "Wählen Sie den slave oder die ausführbare Datei"
 
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Game (//)"
-#| msgid "Selection"
 msgctxt "MSG_MNlabelCollections (//)"
 msgid "Collections"
 msgstr "Sammlungen"
@@ -518,16 +517,10 @@ msgctxt "MSG_MNCollectionsSetup (//)"
 msgid "Setup..."
 msgstr "Einstellungen..."
 
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Game (//)"
-#| msgid "Selection"
 msgctxt "MSG_WI_Collections (//)"
 msgid "Collections"
 msgstr "Sammlungen"
 
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Game (//)"
-#| msgid "Selection"
 msgctxt "MSG_LA_Collections (//)"
 msgid "Collections:"
 msgstr "Sammlungen:"
@@ -546,32 +539,20 @@ msgstr "Name:"
 
 msgctxt "MSG_CH_CollectionDefault (//)"
 msgid "Mark as default"
-msgstr "Als Standard markieren"
+msgstr "Als Standard festlegen"
 
-#, fuzzy
-#| msgctxt "MSG_LA_AddGamePath (//)"
-#| msgid "Path:"
 msgctxt "MSG_LA_CollectionPaths (//)"
 msgid "Paths"
 msgstr "Pfade"
 
-#, fuzzy
-#| msgctxt "MSG_BT_PropertiesOK (//)"
-#| msgid "Save"
 msgctxt "MSG_BT_CollectionsSAVE (//)"
 msgid "Save"
 msgstr "Speichern"
 
-#, fuzzy
-#| msgctxt "MSG_BT_PropertiesCancel (//)"
-#| msgid "Cancel"
 msgctxt "MSG_BT_CollectionsCancel (//)"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#, fuzzy
-#| msgctxt "MSG_MNlabel2Game (//)"
-#| msgid "Selection"
 msgctxt "MSG_DefaultCollectionName (//)"
 msgid "New Collection"
 msgstr "Neue Sammlung"
@@ -588,9 +569,6 @@ msgctxt "MSG_ERR_CollectionPathExists (//)"
 msgid "This path already exists in the collection."
 msgstr "Dieser Pfad ist bereits in der Sammlung enthalten."
 
-#, fuzzy
-#| msgctxt "MSG_TitleAlreadyExists (//)"
-#| msgid "The title you selected, already exists."
 msgctxt "MSG_ERR_CollectionCsvExists (//)"
 msgid "A csv file named %s already exists."
 msgstr "Eine CSV-Datei namens %s ist bereits vorhanden."
@@ -603,9 +581,6 @@ msgctxt "MSG_LA_VisibleColumns (//)"
 msgid "Visible columns in main list"
 msgstr "Sichtbare Spalten in der Hauptliste"
 
-#, fuzzy
-#| msgctxt "MSG_FailedOpeningGameslist (//)"
-#| msgid "Could not open gameslist file!"
 msgctxt "MSG_ERR_SaveFile (//)"
 msgid "Could not save the file!"
 msgstr "Datei konnte nicht gespeichert werden!"
