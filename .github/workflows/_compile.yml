@@ -27,7 +27,7 @@ jobs:
         run: make -f Makefile.docker CPU=${{ matrix.cpu }}
 
       - name: Upload binary
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: iGame-${{ matrix.cpu }}
           path: iGame.${{ matrix.cpu }}

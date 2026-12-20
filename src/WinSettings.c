@@ -136,6 +136,20 @@ APTR getSettingsWindow(struct ObjApp *object)
 	object->CH_ListYear = CheckMark(FALSE);
 	object->CH_ListPlayers = CheckMark(FALSE);
 
+	/* Collections */
+	object->STR_MaxMenuCollections = StringObject,
+		MUIA_Frame, MUIV_Frame_String,
+		MUIA_String_Accept, "0123456789",
+		MUIA_MaxWidth, 80,
+		End;
+
+	object->BT_MaxMenuUp = PopButton(MUII_ArrowUp);
+	object->BT_MaxMenuDown = PopButton(MUII_ArrowDown);
+
+	/* HGroup shares extra space equally by default; keep the arrows at their natural size */
+	set(object->BT_MaxMenuUp, MUIA_Weight, 0);
+	set(object->BT_MaxMenuDown, MUIA_Weight, 0);
+
 	/* Miscellaneous */
 	object->CH_SaveStatsOnExit = CheckMark(FALSE);
 	object->CH_FilterUseEnter = CheckMark(FALSE);
@@ -183,6 +197,24 @@ APTR getSettingsWindow(struct ObjApp *object)
 			Child, checkbox_row(object->CH_StartWithFavorites, MSG_LA_StartWithFavorites),
 			Child, VSpace(0),
 		End,
+		Child, VGroup,
+			MUIA_HelpNode, "SETCOLLECTIONS",
+			Child, TextObject,
+				MUIA_Weight, 30,
+				MUIA_Text_PreParse, "\0338",
+				MUIA_Text_Contents, GetMBString(MSG_LA_MaxMenuCollections),
+				MUIA_InnerLeft, 0,
+				MUIA_InnerRight, 0,
+			End,
+			Child, HGroup,
+				MUIA_Group_HorizSpacing, 5,
+				Child, object->STR_MaxMenuCollections,
+				Child, object->BT_MaxMenuUp,
+				Child, object->BT_MaxMenuDown,
+				Child, HSpace(0),
+			End,
+			Child, VSpace(0),
+		End,
 		End;
 
 	/* The sections, in the same order as the pages */
@@ -195,6 +227,7 @@ APTR getSettingsWindow(struct ObjApp *object)
 	DoMethod(object->LV_SettingsSections, MUIM_List_InsertSingle, GetMBString(MSG_GR_ListsTitle), MUIV_List_Insert_Bottom);
 	DoMethod(object->LV_SettingsSections, MUIM_List_InsertSingle, GetMBString(MSG_GR_ScreenshotsTitle), MUIV_List_Insert_Bottom);
 	DoMethod(object->LV_SettingsSections, MUIM_List_InsertSingle, GetMBString(MSG_GR_MiscTitle), MUIV_List_Insert_Bottom);
+	DoMethod(object->LV_SettingsSections, MUIM_List_InsertSingle, GetMBString(MSG_GR_CollectionsTitle), MUIV_List_Insert_Bottom);
 	set(object->LV_SettingsSections, MUIA_List_Active, 0);
 
 	GR_Sections = ListviewObject,
@@ -239,6 +272,8 @@ void setSettingsWindowMethods(struct ObjApp *object)
 	MakeStaticHook(SettingScreenshotSizeChangedHook, setting_screenshot_size_changed);
 	MakeStaticHook(SettingsSaveHook, settings_save);
 	MakeStaticHook(SettingsUseHook, settings_use);
+	MakeStaticHook(SettingsMaxCollectionsUpHook, settings_max_collections_up);
+	MakeStaticHook(SettingsMaxCollectionsDownHook, settings_max_collections_down);
 
 	DoMethod(object->WI_Settings,
 		MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
@@ -318,6 +353,20 @@ void setSettingsWindowMethods(struct ObjApp *object)
 		MUIM_Set, MUIA_Window_Open, FALSE
 	);
 
+	DoMethod(object->BT_MaxMenuUp,
+		MUIM_Notify, MUIA_Pressed, FALSE,
+		object->App,
+		2,
+		MUIM_CallHook, &SettingsMaxCollectionsUpHook
+	);
+
+	DoMethod(object->BT_MaxMenuDown,
+		MUIM_Notify, MUIA_Pressed, FALSE,
+		object->App,
+		2,
+		MUIM_CallHook, &SettingsMaxCollectionsDownHook
+	);
+
 	DoMethod(object->WI_Settings,
 		MUIM_Window_SetCycleChain, object->LV_SettingsSections,
 		object->CH_Screenshots,
@@ -334,6 +383,7 @@ void setSettingsWindowMethods(struct ObjApp *object)
 		object->CH_FilterUseEnter,
 		object->CH_HideSidepanel,
 		object->CH_StartWithFavorites,
+		object->STR_MaxMenuCollections,
 		object->BT_SettingsSave,
 		object->BT_SettingsUse,
 		object->BT_SettingsCancel,

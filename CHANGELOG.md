@@ -2,7 +2,15 @@
 
 ### Added
 
-- Added the collections, where users can have multiple differenet lists in one
+- Added a "Collections" section in the settings window, with a numeric field
+  (up to 50, default 25) for the maximum number of collections shown in the
+  Collections menu
+
+## iGame 3.0.0 - [2026-12-17]
+
+### Added
+
+- Added the collections, where users can have multiple different lists in one
   installation of iGame and switching between them from the menu.
 - Added options in settings to hide the Players or the Year columns in the main
   items list

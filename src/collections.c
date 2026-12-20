@@ -84,6 +84,17 @@ static struct NewMenu menuTable[MAX_MENU_COLLECTIONS + 2];
 static char menuTitles[MAX_MENU_COLLECTIONS][MAX_COLLECTION_NAME_SIZE + 1];
 static int menuCount = 0;
 
+extern igame_settings *current_settings;
+
+/* The user-configurable limit of menu items, clamped to the valid range */
+static int menu_max_items(void)
+{
+	const int max = current_settings ? current_settings->menu_max_collections : 0;
+	if (max < 1 || max > MAX_MENU_COLLECTIONS)
+		return DEFAULT_MENU_COLLECTIONS;
+	return max;
+}
+
 collection *getActiveCollection(void)
 {
 	return activeCollection;
@@ -685,8 +696,9 @@ void collection_menu_rebuild(void)
 	menuCount = 0;
 
 	const collection *active = getActiveCollection();
+	const int max = menu_max_items();
 	int count = 0;
-	for (const collection *col = getCollectionsHead(); col != NULL && count < MAX_MENU_COLLECTIONS; col = col->next)
+	for (const collection *col = getCollectionsHead(); col != NULL && count < max; col = col->next)
 	{
 		strncpy(menuTitles[count], col->name, MAX_COLLECTION_NAME_SIZE);
 		menuTitles[count][MAX_COLLECTION_NAME_SIZE] = '\0';
@@ -695,20 +707,18 @@ void collection_menu_rebuild(void)
 
 	if (count > 0)
 	{
-		/* Bits of the items of the collections, to exclude each other (item numbers of the menu) */
-		const ULONG allBits = ((1UL << count) - 1) << MENU_COLLECTIONS_FIXED_ITEMS;
-
 		memset(menuTable, 0, sizeof(menuTable));
 		menuTable[0].nm_Type = NM_TITLE;
 		menuTable[0].nm_Label = (STRPTR)"Collections";
 		menuTable[0].nm_UserData = (APTR)(MENU_COLLECTION_ITEM_BASE + MAX_MENU_COLLECTIONS);
 
+		/* No nm_MutualExclude: its mask needs more than 32 bits for >28 items (m68k long is 32-bit).
+		   The rebuild after switching sets the check on the active item, so the radio state stays correct */
 		for (int i = 0; i < count; i++)
 		{
 			menuTable[i + 1].nm_Type = NM_ITEM;
 			menuTable[i + 1].nm_Label = (STRPTR)menuTitles[i];
 			menuTable[i + 1].nm_Flags = CHECKIT | (active && strcmp(menuTitles[i], active->name) == 0 ? CHECKED : 0);
-			menuTable[i + 1].nm_MutualExclude = allBits & ~(1UL << (MENU_COLLECTIONS_FIXED_ITEMS + i));
 			menuTable[i + 1].nm_UserData = (APTR)(MENU_COLLECTION_ITEM_BASE + i);
 		}
 		menuTable[count + 1].nm_Type = NM_END;

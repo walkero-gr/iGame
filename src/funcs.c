@@ -165,6 +165,7 @@ static void apply_settings()
 	set(app->CH_FilterUseEnter, MUIA_Selected, current_settings->filter_use_enter);
 	set(app->CH_HideSidepanel, MUIA_Selected, current_settings->hide_side_panel);
 	set(app->CH_StartWithFavorites, MUIA_Selected, current_settings->start_with_favorites);
+	set(app->STR_MaxMenuCollections, MUIA_String_Integer, current_settings->menu_max_collections);
 }
 
 static void setDefaultSettings(igame_settings *settings)
@@ -183,6 +184,7 @@ static void setDefaultSettings(igame_settings *settings)
 	current_settings->lastScanSetup			= 0;
 	current_settings->show_year_column		= TRUE;
 	current_settings->show_players_column	= TRUE;
+	current_settings->menu_max_collections	= DEFAULT_MENU_COLLECTIONS;
 	current_settings->default_collection[0] = '\0';
 }
 
@@ -270,6 +272,8 @@ igame_settings *load_settings(const char* filename)
 					current_settings->lastScanSetup = atoi((const char*)file_line + 16);
 				if (!strncmp(file_line, "default_collection=", 19))
 					strncpy(current_settings->default_collection, (const char*)file_line + 19, MAX_COLLECTION_NAME_SIZE);
+				if (!strncmp(file_line, "menu_max_collections=", 21))
+					current_settings->menu_max_collections = atoi((const char*)file_line + 21);
 			}
 			while (1);
 
@@ -1565,6 +1569,36 @@ void setting_screenshot_size_changed(void)
 	set(app->STR_Height, MUIA_Disabled, !custom);
 }
 
+// Steps the max collections field and keeps the value within 1..MAX_MENU_COLLECTIONS
+static void settings_max_collections_step(LONG delta)
+{
+	static char buf[16];
+	char *str;
+	LONG val;
+
+	if (!get(app->STR_MaxMenuCollections, MUIA_String_Contents, &str))
+		return;
+
+	val = atoi(str) + delta;
+	if (val < 1)
+		val = 1;
+	else if (val > MAX_MENU_COLLECTIONS)
+		val = MAX_MENU_COLLECTIONS;
+
+	snprintf(buf, sizeof(buf), "%ld", val);
+	set(app->STR_MaxMenuCollections, MUIA_String_Contents, buf);
+}
+
+void settings_max_collections_up(void)
+{
+	settings_max_collections_step(1);
+}
+
+void settings_max_collections_down(void)
+{
+	settings_max_collections_step(-1);
+}
+
 // Takes the values of the settings window, applies them to the main window and closes the window
 void settings_use(void)
 {
@@ -1616,8 +1650,20 @@ void settings_use(void)
 		current_settings->screenshot_height = atoi(customHeight);
 	}
 
+	{
+		char *maxStr = NULL;
+		get(app->STR_MaxMenuCollections, MUIA_String_Contents, &maxStr);
+		int maxCols = atoi(maxStr);
+		if (maxCols < 1)
+			maxCols = DEFAULT_MENU_COLLECTIONS;
+		else if (maxCols > MAX_MENU_COLLECTIONS)
+			maxCols = MAX_MENU_COLLECTIONS;
+		current_settings->menu_max_collections = maxCols;
+	}
+
 	applyMainWindowLayout(panelShown, shotShown, noGuiGfx, width, height);
 	applyListColumns();
+	collection_menu_rebuild();
 
 	set(app->WI_Settings, MUIA_Window_Open, FALSE);
 }
@@ -1772,6 +1818,8 @@ void settings_write(void)
 	snprintf(file_line, buffer_size, "last_scan_setup=%d\n", current_settings->lastScanSetup);
 	FPuts(fpsettings, (CONST_STRPTR)file_line);
 	snprintf(file_line, buffer_size, "default_collection=%s\n", current_settings->default_collection);
+	FPuts(fpsettings, (CONST_STRPTR)file_line);
+	snprintf(file_line, buffer_size, "menu_max_collections=%d\n", current_settings->menu_max_collections);
 	FPuts(fpsettings, (CONST_STRPTR)file_line);
 
 	Close(fpsettings);

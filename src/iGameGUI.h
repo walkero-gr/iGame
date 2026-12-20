@@ -70,6 +70,8 @@ struct ObjApp
 	APTR CY_ScreenshotSize;
 	APTR STR_Width;
 	APTR STR_Height;
+	APTR STR_MaxMenuCollections;
+	APTR BT_MaxMenuUp, BT_MaxMenuDown;
 	APTR RA_TitlesFrom;
 	APTR CH_SmartSpaces;
 	APTR CH_UseIgameDataTitle;

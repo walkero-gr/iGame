@@ -84,10 +84,10 @@
 #define MAX_FILENAME_PREFIX_SIZE 64
 #define PREFS_SECTION_MAX_SIZE 256
 #define MAX_WINDOW_TITLE_SIZE 33
-#define MAX_MENU_COLLECTIONS 25
+#define MAX_MENU_COLLECTIONS 50 // Hard limit; the user-configurable value is menu_max_collections, default DEFAULT_MENU_COLLECTIONS
+#define DEFAULT_MENU_COLLECTIONS 25
 #define MAX_CHIPSETS 20 // In the chipset filter
 #define MENU_COLLECTION_ITEM_BASE 1000 // Return IDs of the collection menu items
-#define MENU_COLLECTIONS_FIXED_ITEMS 3 // Items of the Collections menu before the collections: Setup, Scan and a separator
 
 #ifndef MAKE_ID
 #define MAKE_ID(a,b,c,d) ((ULONG) (a)<<24 | (ULONG) (b)<<16 | (ULONG) (c)<<8 | (ULONG) (d))
@@ -109,6 +109,7 @@ typedef struct settings
 	int show_url_links;
 	int show_year_column;     // Visible columns of the main list
 	int show_players_column;
+	int menu_max_collections; // Max collection items shown in the Collections menu
 	char default_collection[MAX_COLLECTION_NAME_SIZE + 1];
 	int lastScanSetup;  // It keeps info of the settings on the last scan
 							// that influence the item data

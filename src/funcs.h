@@ -54,6 +54,8 @@ BOOL settings_write_value(const char *, const char *);
 void settings_window_open(void);
 const char *listInitialFormat(void);
 void settings_use(void);
+void settings_max_collections_up(void);
+void settings_max_collections_down(void);
 igame_settings *load_settings(const char *);
 void getItemInformation(void);
 void saveItemInformation(void);

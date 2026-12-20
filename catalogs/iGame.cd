@@ -409,3 +409,9 @@ Visible columns in main list
 MSG_ERR_SaveFile (//)
 Could not save the file!
 ;
+MSG_LA_MaxMenuCollections (//)
+Maximum collections in the menu:
+;
+MSG_GR_CollectionsTitle (//)
+Collections
+;
