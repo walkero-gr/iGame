@@ -124,6 +124,10 @@ static struct Listentry
 	char title[MAX_SLAVE_TITLE_SIZE];
 	char year[5];
 	char players[3];
+#ifdef LISTFAST
+	int yearNum;		/* Parsed once at construction, so sorting compares ints */
+	int playersNum;		/* instead of calling atoi() per comparison */
+#endif
 } Listentry;
 
 HOOKPROTONH(DisplayLI_TextFunc, LONG, char **array, struct Listentry *entry)
@@ -144,6 +148,29 @@ HOOKPROTONH(DisplayLI_TextFunc, LONG, char **array, struct Listentry *entry)
 }
 MakeStaticHook(DisplayLI_TextHook, DisplayLI_TextFunc);
 
+#ifdef LISTFAST
+/* Writes an integer into buf like snprintf("%d") would, but without the
+   printf machinery, which is slow when run for every list row */
+static void putNumber(char *buf, int size, int val)
+{
+	char tmp[12];
+	int i = 0;
+	unsigned int u = (val < 0) ? (0u - (unsigned int)val) : (unsigned int)val;
+
+	do
+		tmp[i++] = (char)('0' + (u % 10));
+	while ((u /= 10) != 0);
+
+	if (val < 0)
+		tmp[i++] = '-';
+
+	// Copy the digits back in order, bounded to buf
+	for (int j = 0; j < i && j < size - 1; j++)
+		buf[j] = tmp[i - 1 - j];
+	buf[(i < size - 1) ? i : size - 1] = '\0';
+}
+#endif
+
 HOOKPROTONH(ConstructLI_TextFunc, APTR, APTR pool, struct slavesList *item)
 {
 	struct Listentry *newentry = AllocPooled(pool, sizeof(struct Listentry));
@@ -153,7 +180,11 @@ HOOKPROTONH(ConstructLI_TextFunc, APTR, APTR pool, struct slavesList *item)
 		// Decide from where the item name will be taken
 		if(!isStringEmpty(item->user_title))
 		{
+#ifdef LISTFAST
+			strlcpy(newentry->title, item->user_title, sizeof(newentry->title));
+#else
 			snprintf(newentry->title, sizeof(newentry->title), "%s", item->user_title);
+#endif
 		}
 		else if(isStringEmpty(item->user_title) && (item->instance > 0))
 		{
@@ -163,11 +194,22 @@ HOOKPROTONH(ConstructLI_TextFunc, APTR, APTR pool, struct slavesList *item)
 		}
 		else
 		{
+#ifdef LISTFAST
+			strlcpy(newentry->title, item->title, sizeof(newentry->title));
+#else
 			snprintf(newentry->title, sizeof(newentry->title), "%s", item->title);
+#endif
 		}
 
+#ifdef LISTFAST
+		putNumber(newentry->year, sizeof(newentry->year), item->year);
+		putNumber(newentry->players, sizeof(newentry->players), item->players);
+		newentry->yearNum    = item->year;
+		newentry->playersNum = item->players;
+#else
 		snprintf(newentry->year, sizeof(newentry->year), "%d", item->year);
 		snprintf(newentry->players, sizeof(newentry->players), "%d", item->players);
+#endif
 
 		return newentry;
 	}
@@ -196,8 +238,13 @@ HOOKPROTONHNO(CompareLI_TextFunc, LONG, struct NList_CompareMessage *ncm)
 
 	switch (sort_type & MUIV_NList_TitleMark_ColMask)
 	{
+#ifdef LISTFAST
+		case 1:  result = e1->yearNum    - e2->yearNum;    break;
+		case 2:  result = e1->playersNum - e2->playersNum; break;
+#else
 		case 1:  result = atoi(e1->year)    - atoi(e2->year);    break;
 		case 2:  result = atoi(e1->players) - atoi(e2->players); break;
+#endif
 		default: result = (LONG)strcmp(e1->title,   e2->title);   break;
 	}
 

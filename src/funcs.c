@@ -365,8 +365,14 @@ static void loadActiveCollectionCSV(void)
 // Clears the list of items
 static void clear_gameslist(void)
 {
+#ifdef LISTFAST
+	/* Quiet first, so the clear does not redraw the list */
+	set(app->LV_GamesList, MUIA_NList_Quiet, TRUE);
+	DoMethod(app->LV_GamesList, MUIM_NList_Clear);
+#else
 	DoMethod(app->LV_GamesList, MUIM_NList_Clear);
 	set(app->LV_GamesList, MUIA_NList_Quiet, TRUE);
+#endif
 }
 
 // Replaces the loaded lists with the ones of the active collection
@@ -690,17 +696,54 @@ void launch_game(void)
 	FreeVec(buf);
 }
 
+#ifdef LISTFAST
+// The name a row is shown with. Same rule as the construct hook of the list
+static const char *rowName(const slavesList *n)
+{
+	return isStringEmpty(n->user_title) ? n->title : n->user_title;
+}
+
+// A row with its name looked up once, so sorting doesn't repeat it for each comparison
+typedef struct
+{
+	const char *name;
+	slavesList *node;
+} rowKey;
+
+// Sorts like the compare hook of the list does for the title order
+static int compareRowKeys(const void *a, const void *b)
+{
+	return strcmp(((const rowKey *)a)->name, ((const rowKey *)b)->name);
+}
+
+static int compareRowKeysDesc(const void *a, const void *b)
+{
+	return compareRowKeys(b, a);
+}
+#endif
+
 static void showSlavesList(void)
 {
 #ifdef BENCH
 	printf("[BENCH] main list rebuild #%u\n", ++listRebuildCount);
 #endif
+	BENCH_DECLARE;
+	BENCH_START();
 
 	int cnt = 0;
 	int bufSize = sizeof(char) * MAX_SLAVE_TITLE_SIZE;
 	char *buf = malloc(bufSize);
 	slavesList *currPtr = getSlavesListHead();
 	int mostPlayedTimes = 0;
+#ifdef LISTFAST
+	/* The rows are collected and inserted with one call at the end. If the array
+	   can't be allocated, the rows are inserted one by one as before */
+	int total = 0;
+	int batchCnt = 0;
+	for (const slavesList *n = currPtr; n != NULL; n = n->next)
+		total++;
+	slavesList **batch = total > 0 ? malloc(total * sizeof(slavesList *)) : NULL;
+#endif
 
 	clear_gameslist();
 
@@ -730,6 +773,13 @@ static void showSlavesList(void)
 				goto nextItem;
 			}
 
+#ifdef LISTFAST
+			/* The copy of the name is only read by the search filter below.
+			   Without a search text it is not built, but the " [n]" suffix
+			   written to user_title must still happen */
+			if (!isStringEmpty(filters.title))
+			{
+#endif
 			// Decide where the item name will be taken from
 			if(!isStringEmpty(currPtr->user_title))
 			{
@@ -751,6 +801,14 @@ static void showSlavesList(void)
 			{
 				goto nextItem;
 			}
+#ifdef LISTFAST
+			}
+			else if(isStringEmpty(currPtr->user_title) && (currPtr->instance > 0))
+			{
+				snprintf(currPtr->user_title, sizeof(currPtr->user_title),
+					"%s [%d]", currPtr->title, currPtr->instance);
+			}
+#endif
 
 			// Filter results based on selected group
 			if (filters.showGroup > 0) {
@@ -791,6 +849,11 @@ static void showSlavesList(void)
 				}
 			}
 
+#ifdef LISTFAST
+			if (batch)
+				batch[batchCnt++] = currPtr;
+			else
+#endif
 			DoMethod(app->LV_GamesList,
 				MUIM_NList_InsertSingle, currPtr,
 				MUIV_NList_Insert_Bottom);
@@ -801,8 +864,61 @@ nextItem:
 
 		currPtr = currPtr->next;
 	}
+#ifdef LISTFAST
+	BOOL presorted = FALSE;
+	BENCH_END("Mainlist collect");
+	BENCH_START();
+	/* Sort the array here with a plain strcmp: NList calls its compare hook through
+	   MUI for each comparison. Only for the title order, other sorts stay NList's */
+	const ULONG sortType = (ULONG)xget(app->LV_GamesList, MUIA_NList_SortType);
+#ifdef BENCH
+	printf("[BENCH] sort type: 0x%lx\n", (unsigned long)sortType);
+#endif
+	/* Same rule as the compare hook of the list: column 0 is the title, and any
+	   mark bit besides None reverses it. Columns 1 and 2 (year, players) stay NList's */
+	if (batch && batchCnt > 1 && (sortType & MUIV_NList_TitleMark_ColMask) == 0)
+	{
+		const BOOL desc = sortType != MUIV_NList_SortType_None &&
+			(sortType & MUIV_NList_TitleMark_TypeMask) != 0;
+		// If there is no memory for the keys, NList sorts as usual
+		rowKey *keys = malloc(batchCnt * sizeof(rowKey));
+		if (keys)
+		{
+			for (int i = 0; i < batchCnt; i++)
+			{
+				keys[i].name = rowName(batch[i]);
+				keys[i].node = batch[i];
+			}
+			qsort(keys, batchCnt, sizeof(rowKey), desc ? compareRowKeysDesc : compareRowKeys);
+			for (int i = 0; i < batchCnt; i++)
+				batch[i] = keys[i].node;
+			free(keys);
+			presorted = TRUE;
+		}
+	}
+	BENCH_END("Mainlist presort");
+	BENCH_START();
+	if (batch)
+	{
+		/* Raw: the columns have weights, so their width doesn't depend on the rows
+		   and NList can skip measuring each one. Older NList versions ignore the flag */
+		if (batchCnt > 0)
+			DoMethod(app->LV_GamesList, MUIM_NList_Insert, batch, batchCnt,
+				MUIV_NList_Insert_Bottom, MUIV_NList_Insert_Flag_Raw);
+		free(batch);
+	}
+#endif
+	BENCH_END("Mainlist insert");
+	BENCH_START();
+
+#ifdef LISTFAST
+	if (!presorted)
+#endif
 	DoMethod(app->LV_GamesList, MUIM_NList_Sort);
+	BENCH_END("Mainlist sort");
+	BENCH_START();
 	set(app->LV_GamesList, MUIA_NList_Quiet, FALSE);
+	BENCH_END("Mainlist redraw");
 
 	sprintf(buf, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(cnt));
 	setStatusText(buf);

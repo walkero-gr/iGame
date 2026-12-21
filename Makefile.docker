@@ -85,6 +85,9 @@ endif
 ifeq ($(BENCH), 1)
 CFLAGS += -DBENCH
 endif
+ifeq ($(LISTFAST), 1)
+CFLAGS += -DLISTFAST
+endif
 
 ##########################################################################
 # Linker settings
