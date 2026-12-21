@@ -379,9 +379,15 @@ BOOL slavesListSaveToCSV(const char *filename)
 	}
 
 	/* Larger write buffer reduces AmigaDOS Write() calls (each is a message-passing round trip) */
-	char *iobuf = malloc(4096);
+#ifdef LISTFAST
+	/* 32 KB turns the ~150 Write() calls of a 3000-game list into ~19 */
+	const int iobufSize = 32768;
+#else
+	const int iobufSize = 4096;
+#endif
+	char *iobuf = malloc(iobufSize);
 	if (iobuf)
-		setvbuf(fpgames, iobuf, _IOFBF, 4096);
+		setvbuf(fpgames, iobuf, _IOFBF, iobufSize);
 
 	/* Line buffer sized for worst-case field lengths:
 	   title(128) + user_title(128) + path(256) + genre(32) + chipset(16)
