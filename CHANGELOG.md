@@ -6,6 +6,12 @@
   (up to 50, default 25) for the maximum number of collections shown in the
   Collections menu
 
+### Changed
+
+- The main items list rebuilds up to 2.3x faster
+- The games list CSV loads around 1.4x faster
+- The genre and chipset lists load is also improved greatly
+
 ## iGame 3.0.0 - [2026-12-17]
 
 ### Added

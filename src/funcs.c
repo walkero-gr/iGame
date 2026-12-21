@@ -499,12 +499,7 @@ static BOOL readFilters(void)
 void filter_change(void)
 {
 	if (listRebuilding)
-	{
-#ifdef BENCH
-		printf("[BENCH] filter change skipped, the lists are being rebuilt\n");
-#endif
 		return;
-	}
 
 	if (readFilters())
 		showSlavesList();
@@ -866,14 +861,9 @@ nextItem:
 	}
 #ifdef LISTFAST
 	BOOL presorted = FALSE;
-	BENCH_END("Mainlist collect");
-	BENCH_START();
 	/* Sort the array here with a plain strcmp: NList calls its compare hook through
 	   MUI for each comparison. Only for the title order, other sorts stay NList's */
 	const ULONG sortType = (ULONG)xget(app->LV_GamesList, MUIA_NList_SortType);
-#ifdef BENCH
-	printf("[BENCH] sort type: 0x%lx\n", (unsigned long)sortType);
-#endif
 	/* Same rule as the compare hook of the list: column 0 is the title, and any
 	   mark bit besides None reverses it. Columns 1 and 2 (year, players) stay NList's */
 	if (batch && batchCnt > 1 && (sortType & MUIV_NList_TitleMark_ColMask) == 0)
@@ -896,8 +886,6 @@ nextItem:
 			presorted = TRUE;
 		}
 	}
-	BENCH_END("Mainlist presort");
-	BENCH_START();
 	if (batch)
 	{
 		/* Raw: the columns have weights, so their width doesn't depend on the rows
@@ -908,17 +896,13 @@ nextItem:
 		free(batch);
 	}
 #endif
-	BENCH_END("Mainlist insert");
-	BENCH_START();
 
 #ifdef LISTFAST
 	if (!presorted)
 #endif
 	DoMethod(app->LV_GamesList, MUIM_NList_Sort);
-	BENCH_END("Mainlist sort");
-	BENCH_START();
 	set(app->LV_GamesList, MUIA_NList_Quiet, FALSE);
-	BENCH_END("Mainlist redraw");
+	BENCH_END("Mainlist rebuild");
 
 	sprintf(buf, (const char *)GetMBString(MSG_TotalNumberOfGames), slavesListNodeCount(cnt));
 	setStatusText(buf);

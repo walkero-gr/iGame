@@ -31,6 +31,12 @@
 #include "strfuncs.h"
 
 genresList *genresListHead = NULL;
+static genresList *genresListTail = NULL;
+#ifdef LISTFAST
+/* The title added last, so addGenreInList() can skip the list search when the
+   same title comes again. Empty means "search as usual" */
+static char lastAddedGenreTitle[MAX_GENRE_NAME_SIZE];
+#endif
 
 static int isListEmpty(const void *head)
 {
@@ -46,17 +52,13 @@ void genresListAddTail(genresList *node)
 		if (isListEmpty(genresListHead))
 		{
 			genresListHead = node;
+			genresListTail = node;
 		}
 		else
 		{
-			// find the last node
-			genresList *currPtr = genresListHead;
-			while (currPtr->next != NULL)
-			{
-				currPtr = currPtr->next;
-			}
-
-			currPtr->next = node;
+			// The last node is kept, so the append is O(1)
+			genresListTail->next = node;
+			genresListTail = node;
 		}
 	}
 }
@@ -70,6 +72,8 @@ static BOOL genresListRemoveHead(void) {
 	genresList *nextPtr = genresListHead->next;
 	free(genresListHead);
 	genresListHead = nextPtr;
+	if (nextPtr == NULL)
+		genresListTail = NULL;
 	return TRUE;
 }
 
@@ -113,6 +117,10 @@ void emptyGenresList(void)
 {
 	while(genresListRemoveHead())
 	{}
+#ifdef LISTFAST
+	/* The cached title is gone with the nodes, the search has to run again */
+	lastAddedGenreTitle[0] = '\0';
+#endif
 }
 
 int genresListNodeCount(int cnt)
@@ -133,6 +141,12 @@ genresList *addGenreInList(const char *title)
 	if (isStringEmpty(title))
 		return NULL;
 
+#ifdef LISTFAST
+	/* The title is in the list, like the search below would have found it */
+	if (strcmp(title, lastAddedGenreTitle) == 0)
+		return NULL;
+#endif
+
 	if (genresListSearchByTitle(title, sizeof(char) * MAX_GENRE_NAME_SIZE) == NULL)
 	{
 		genresList *node = malloc(sizeof(genresList));
@@ -142,8 +156,14 @@ genresList *addGenreInList(const char *title)
 		}
 		strncpy(node->title, title, sizeof(char) * MAX_GENRE_NAME_SIZE);
 		genresListAddTail(node);
+#ifdef LISTFAST
+		strlcpy(lastAddedGenreTitle, title, sizeof(lastAddedGenreTitle));
+#endif
 		return node;
 	}
+#ifdef LISTFAST
+	strlcpy(lastAddedGenreTitle, title, sizeof(lastAddedGenreTitle));
+#endif
 	return NULL;
 }
 
@@ -183,6 +203,9 @@ void sortGenresList(void)
 		current = next;
 	}
 
-	// Update head pointer
+	// Update head and tail pointers
 	genresListHead = sorted;
+	while (sorted->next != NULL)
+		sorted = sorted->next;
+	genresListTail = sorted;
 }

@@ -190,11 +190,63 @@ static void parse_field(char *dst, const char *src, int dst_size)
 		strlcpy(dst, src, dst_size);
 }
 
+/* Same as strtok(s, ";") but keeps its own cursor and skips no state in libc.
+   Like strtok, empty fields are skipped. */
+static char *csv_next(char **cur)
+{
+	char *p = *cur;
+	char *start;
+
+	if (p == NULL)
+		return NULL;
+	while (*p == ';')
+		p++;
+	if (*p == '\0')
+	{
+		*cur = NULL;
+		return NULL;
+	}
+	start = p;
+	while (*p && *p != ';')
+		p++;
+	if (*p)
+		*p++ = '\0';
+	*cur = p;
+	return start;
+}
+
+#ifdef LISTFAST
+/* Parses a leading integer like atoi(), but without the strtol machinery.
+   The CSV numeric fields are small and well formed, so this is safe and much
+   cheaper in the load loop */
+static int csv_atoi(const char *s)
+{
+	int val = 0;
+	int neg = 0;
+
+	while (*s == ' ' || *s == '\t')
+		s++;
+	if (*s == '-')
+		neg = 1, s++;
+	else if (*s == '+')
+		s++;
+	while (*s >= '0' && *s <= '9')
+		val = val * 10 + (*s++ - '0');
+	return neg ? -val : val;
+}
+#define CSV_ATOI csv_atoi
+#else
+#define CSV_ATOI atoi
+#endif
+
 void slavesListLoadFromCSV(char *filename)
 {
 	FILE *fpgames = fopen(filename, "r");
 	if (!fpgames)
 		return;
+
+	/* Bigger stdio buffer: fewer DOS Read() calls */
+	setvbuf(fpgames, NULL, _IOFBF, 8192);
 
 	char *lineBuf = malloc(512);
 	if (lineBuf == NULL)
@@ -204,7 +256,7 @@ void slavesListLoadFromCSV(char *filename)
 		return;
 	}
 
-	char *buf;
+	char *buf, *cur;
 	while (fgets(lineBuf, 512, fpgames) != NULL)
 	{
 		slavesList *node = malloc(sizeof(slavesList));
@@ -216,52 +268,53 @@ void slavesListLoadFromCSV(char *filename)
 			return;
 		}
 
-		buf = strtok(lineBuf, ";");
-		node->instance = atoi(buf);
+		cur = lineBuf;
+		buf = csv_next(&cur);
+		node->instance = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		parse_field(node->title, buf, sizeof(node->title));
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		parse_field(node->genre, buf, sizeof(node->genre));
 		if (isStringEmpty(node->genre))
 			strlcpy(node->genre, "Unknown", sizeof(node->genre));
 		addGenreInList(node->genre);
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		parse_field(node->path, buf, sizeof(node->path));
 
-		buf = strtok(NULL, ";");
-		node->favourite = atoi(buf);
+		buf = csv_next(&cur);
+		node->favourite = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
-		node->times_played = atoi(buf);
+		buf = csv_next(&cur);
+		node->times_played = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
-		node->last_played = atoi(buf);
+		buf = csv_next(&cur);
+		node->last_played = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
-		node->hidden = atoi(buf);
+		buf = csv_next(&cur);
+		node->hidden = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
-		node->deleted = atoi(buf);
+		buf = csv_next(&cur);
+		node->deleted = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		node->user_title[0] = '\0';
 		if (buf)
 			parse_field(node->user_title, buf, sizeof(node->user_title));
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		node->year = 0;
 		if (buf)
-			node->year = atoi(buf);
+			node->year = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		node->players = 0;
 		if (buf)
-			node->players = atoi(buf);
+			node->players = CSV_ATOI(buf);
 
-		buf = strtok(NULL, ";");
+		buf = csv_next(&cur);
 		node->chipset[0] = '\0';
 		if (buf && buf[0] != '\n')
 			parse_field(node->chipset, buf, sizeof(node->chipset));

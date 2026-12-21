@@ -31,6 +31,9 @@
 #include "strfuncs.h"
 
 chipsetList *chipsetListHead = NULL;
+static chipsetList *chipsetListTail = NULL;
+/* Last title seen; consecutive rows usually share it, so skip the search */
+static char lastChipsetTitle[MAX_CHIPSET_SIZE];
 
 static int isListEmpty(const void *head)
 {
@@ -49,15 +52,9 @@ void chipsetListAddTail(chipsetList *node)
 		}
 		else
 		{
-			// find the last node
-			chipsetList *currPtr = chipsetListHead;
-			while (currPtr->next != NULL)
-			{
-				currPtr = currPtr->next;
-			}
-
-			currPtr->next = node;
+			chipsetListTail->next = node;
 		}
+		chipsetListTail = node;
 	}
 }
 
@@ -70,6 +67,8 @@ static BOOL chipsetListRemoveHead(void) {
 	chipsetList *nextPtr = chipsetListHead->next;
 	free(chipsetListHead);
 	chipsetListHead = nextPtr;
+	if (nextPtr == NULL)
+		chipsetListTail = NULL;
 	return TRUE;
 }
 
@@ -113,6 +112,7 @@ void emptyChipsetList(void)
 {
 	while(chipsetListRemoveHead())
 	{}
+	lastChipsetTitle[0] = '\0';
 }
 
 int chipsetListNodeCount(int cnt)
@@ -133,6 +133,9 @@ void addChipsetInList(char *title)
 	if (isStringEmpty(title))
 		return;
 
+	if (strcmp(title, lastChipsetTitle) == 0)
+		return;
+
 	if (chipsetListSearchByTitle(title, sizeof(char) * MAX_CHIPSET_SIZE) == NULL)
 	{
 		chipsetList *node = malloc(sizeof(chipsetList));
@@ -143,4 +146,5 @@ void addChipsetInList(char *title)
 		strncpy(node->title, title, sizeof(char) * MAX_CHIPSET_SIZE);
 		chipsetListAddTail(node);
 	}
+	strlcpy(lastChipsetTitle, title, sizeof(lastChipsetTitle));
 }
